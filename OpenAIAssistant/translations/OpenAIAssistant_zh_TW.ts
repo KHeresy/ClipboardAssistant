@@ -215,7 +215,7 @@ Error:
     <message>
         <location filename="../OpenAISettings.cpp" line="199"/>
         <source>Legacy format also supported: </source>
-        <translation type="unfinished"></translation>
+        <translation>亦支援舊版格式：</translation>
     </message>
     <message>
         <location filename="../OpenAISettings.cpp" line="202"/>
