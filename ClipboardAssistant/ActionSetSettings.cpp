@@ -214,7 +214,10 @@ void ActionSetSettings::loadParamsForAction(int row) {
     
     ModuleActionInstance& action = m_actions[row];
     IClipboardModule* module = nullptr;
-    for (const auto& info : m_modules) { if (info.module->id() == action.moduleId) { module = info.module; break; } }
+    for (const auto& info : m_modules) {
+        if (!info.module) continue;
+        if (info.module->id() == action.moduleId) { module = info.module; break; }
+    }
     if (!module) return;
 
     QWidget* container = new QWidget();

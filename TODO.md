@@ -6,25 +6,25 @@
 
 ## 第一階段：Bug 修復與記憶體洩漏（高優先）
 
-- [ ] **修復串流模組多步驟串接遺失輸出**（`ClipboardAssistant/PipelineExecutor.cpp`）
+- [x] **修復串流模組多步驟串接遺失輸出**（`ClipboardAssistant/PipelineExecutor.cpp`）
   - `onTextData()` 目前只在 `isFinal == true` 時累積 `m_accumulatedText`，導致如 `OpenAIAssistant` 等串流輸出（逐塊 `isFinal == false`、最後才送出空字串 `isFinal == true`）的後續步驟收不到前一步結果。
-- [ ] **補上 `initialData` 空指標檢查與檔案清單複製**（`ClipboardAssistant/PipelineExecutor.cpp`）
+- [x] **補上 `initialData` 空指標檢查與檔案清單複製**（`ClipboardAssistant/PipelineExecutor.cpp`）
   - 建構子應檢查 `initialData` 是否為 `nullptr`（剪貼簿有時會回傳空指標）。
   - 補上複製 `urls()`，避免 `IClipboardModule::File` 類型在 Pipeline 傳遞中遺失。
-- [ ] **修正 `PipelineExecutor` 記憶體洩漏**（`ClipboardAssistant/PipelineExecutor.cpp`）
+- [x] **修正 `PipelineExecutor` 記憶體洩漏**（`ClipboardAssistant/PipelineExecutor.cpp`）
   - `~PipelineExecutor()` 未釋放 `m_nextData`。
   - 呼叫 `stop()` 取消流程時未安排 `deleteLater()`，導致實例洩漏。
-- [ ] **修復外掛載入失敗時的空指標當機**（`ClipboardAssistant/ActionSetSettings.cpp`）
+- [x] **修復外掛載入失敗時的空指標當機**（`ClipboardAssistant/ActionSetSettings.cpp`）
   - `loadParamsForAction()` 遍歷 `m_modules` 時補上 `if (!info.module) continue;` 空指標防護。
-- [ ] **修正 `loadModules()` 重複執行與匯入狀態更新**（`ClipboardAssistant/ClipboardAssistant.cpp`）
+- [x] **修正 `loadModules()` 重複執行與匯入狀態更新**（`ClipboardAssistant/ClipboardAssistant.cpp`）
   - 重載模組時釋放舊的內建助手實例（如 `RegExAssistant`、`ExternalAppAssistant`、`TextInputAssistant`）。
   - 在 `qDeleteAll(m_pluginLoaders)` 前先呼叫 `loader->unload()`。
   - 在匯入動作集後補上 `updateButtonsState()`。
-- [ ] **修正 `OpenAIAssistant` 緩衝區記憶體洩漏**（`OpenAIAssistant/OpenAIAssistant.cpp`）
+- [x] **修正 `OpenAIAssistant` 緩衝區記憶體洩漏**（`OpenAIAssistant/OpenAIAssistant.cpp`）
   - `process()` 中動態配置的 `QByteArray* buf` 僅在 `finished` lambda 內 `delete`，若中途呼叫 `abort()` 斷開訊號連線會造成洩漏；建議改用智慧指標（如 `std::shared_ptr<QByteArray>`）或成員變數管理。
-- [ ] **移除未使用的 `ModuleCallback` 死碼**（`ClipboardAssistant/ClipboardAssistant.h`、`ClipboardAssistant/ClipboardAssistant.cpp`）
+- [x] **移除未使用的 `ModuleCallback` 死碼**（`ClipboardAssistant/ClipboardAssistant.h`、`ClipboardAssistant/ClipboardAssistant.cpp`）
   - 該類別已不再被使用，應予清除以簡化介面。
-- [ ] **修正孤立的 `QT_END_NAMESPACE` 巨集**（`Common/IClipboardModule.h`、`ClipboardAssistant/ClipboardAssistant.h`）
+- [x] **修正孤立的 `QT_END_NAMESPACE` 巨集**（`Common/IClipboardModule.h`、`ClipboardAssistant/ClipboardAssistant.h`）
   - 補上對應的 `QT_BEGIN_NAMESPACE` 或移除多餘的 `QT_END_NAMESPACE`。
 
 ---

@@ -13,6 +13,7 @@
 #include <QInputDialog>
 #include <QApplication>
 #include <QCoreApplication>
+#include <memory>
 
 namespace {
 QString normalizeAuthMode(const QString& value)
@@ -279,7 +280,7 @@ void OpenAIAssistant::process(const QMimeData* data, const QVariantMap& actionPa
     m_currentReply = m_networkManager->post(req, QJsonDocument(json).toJson());
 
     QNetworkReply* reply = m_currentReply;
-    QByteArray* buf = new QByteArray();
+    auto buf = std::make_shared<QByteArray>();
 
     connect(reply, &QNetworkReply::readyRead, [reply, callback, buf, apiType]() {
         const bool chatApi = isChatApiType(apiType);
@@ -324,7 +325,6 @@ void OpenAIAssistant::process(const QMimeData* data, const QVariantMap& actionPa
             callback->onTextData("", true); 
             callback->onFinished();
         }
-        delete buf; 
         reply->deleteLater();
     });
 }

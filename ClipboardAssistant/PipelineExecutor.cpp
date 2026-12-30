@@ -1,20 +1,25 @@
 #include "PipelineExecutor.h"
 #include <QMetaObject>
 #include <QApplication>
+#include <QPointer>
 #include <QTimer>
 #include "ui_ClipboardAssistant.h"
 
 PipelineExecutor::PipelineExecutor(ClipboardAssistant* parent, const ClipboardAssistant::ActionSetInfo& info, const QMimeData* initialData)
     : m_parent(parent), m_info(info), m_currentIdx(0) {
     m_currentData = new QMimeData();
-    m_currentData->setText(initialData->text());
-    if (initialData->hasHtml()) m_currentData->setHtml(initialData->html());
-    if (initialData->hasImage()) m_currentData->setImageData(initialData->imageData());
-    if (initialData->hasFormat("text/rtf")) m_currentData->setData("text/rtf", initialData->data("text/rtf"));
+    if (initialData) {
+        if (initialData->hasText()) m_currentData->setText(initialData->text());
+        if (initialData->hasHtml()) m_currentData->setHtml(initialData->html());
+        if (initialData->hasImage()) m_currentData->setImageData(initialData->imageData());
+        if (initialData->hasUrls()) m_currentData->setUrls(initialData->urls());
+        if (initialData->hasFormat("text/rtf")) m_currentData->setData("text/rtf", initialData->data("text/rtf"));
+    }
 }
 
 PipelineExecutor::~PipelineExecutor() {
     delete m_currentData;
+    delete m_nextData;
 }
 
 void PipelineExecutor::start() {
@@ -22,23 +27,23 @@ void PipelineExecutor::start() {
 }
 
 void PipelineExecutor::stop() {
+    if (m_cancelled) return;
     m_cancelled = true;
+    if (m_parent && m_parent->m_currentExecutor == this) {
+        m_parent->m_currentExecutor = nullptr;
+    }
+    deleteLater();
 }
 
 void PipelineExecutor::onTextData(const QString& text, bool isFinal) {
     if (m_cancelled) return;
-    
-    // 如果這是一個 Action 的終結呼叫，標記當前階段已完成，防止該 Action 再次呼叫
-    if (isFinal) {
-        // 我們不立即設定 m_cancelled，因為下一個 Action 還要用
-        // 但我們需要一個 local flag 或是確保 executeNext 會處理。
-    }
 
-    QMetaObject::invokeMethod(m_parent, [this, text, isFinal]() {
-        if (m_cancelled) return;
-        m_parent->handleModuleOutput(text, !m_firstChunk, isFinal);
-        if (m_firstChunk) m_firstChunk = false;
-        if (isFinal) m_accumulatedText += text;
+    QPointer<PipelineExecutor> self(this);
+    QMetaObject::invokeMethod(m_parent, [self, text, isFinal]() {
+        if (!self || self->m_cancelled) return;
+        self->m_parent->handleModuleOutput(text, !self->m_firstChunk, isFinal);
+        if (self->m_firstChunk) self->m_firstChunk = false;
+        self->m_accumulatedText += text;
     });
 }
 
@@ -57,10 +62,12 @@ void PipelineExecutor::onError(const QString& msg) {
     if (m_cancelled) return;
     m_cancelled = true; // 發生錯誤，整個 Pipeline 停止
     
-    QMetaObject::invokeMethod(m_parent, [this, msg]() {
-        m_parent->handleModuleError(msg);
-        if (m_parent->m_currentExecutor == this) m_parent->m_currentExecutor = nullptr;
-        deleteLater();
+    QPointer<PipelineExecutor> self(this);
+    QMetaObject::invokeMethod(m_parent, [self, msg]() {
+        if (!self) return;
+        self->m_parent->handleModuleError(msg);
+        if (self->m_parent->m_currentExecutor == self) self->m_parent->m_currentExecutor = nullptr;
+        self->deleteLater();
     });
 }
 

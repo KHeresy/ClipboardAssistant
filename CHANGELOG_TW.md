@@ -15,6 +15,15 @@
 - 於 `main.cpp` 設定 `app.setApplicationVersion()`，並讓 `ClipboardAssistant.rc` 改用 `Common/Version.h` 定義之版本巨集。
 - 進版至 `0.3.1`。
 
+### 修正（Fixed）
+- 修正 `PipelineExecutor::onTextData()` 僅在 `isFinal == true` 時累積文字的問題，確保串流模組輸出可正確傳遞給後續步驟。
+- 在 `PipelineExecutor` 建構子補上 `initialData` 空指標檢查並複製 `urls()`，避免 `IClipboardModule::File` 類型遺失。
+- 修正 `PipelineExecutor` 記憶體洩漏（釋放 `m_nextData`、於 `stop()` 安排 `deleteLater()`），以 `QPointer` 保護排隊的回呼，並在啟動新流程前中止舊的執行中模組。
+- 修正 `ActionSetSettings::loadParamsForAction()` 未檢查空指標導致外掛載入失敗時當機的問題。
+- 修正 `ClipboardAssistant::loadModules()` 重載時釋放舊內建助手與先 `unload()` 再刪除 `QPluginLoader`，並於匯入動作集後補呼叫 `updateButtonsState()`。
+- 將 `OpenAIAssistant::process()` 的 `QByteArray* buf` 改為 `std::shared_ptr<QByteArray>`，避免中途 `abort()` 造成記憶體洩漏。
+- 移除未使用的 `ModuleCallback` 死碼與孤立的 `QT_END_NAMESPACE` 巨集。
+
 ## [0.3.0] - 2026-05-05
 
 ### 新增（Added）

@@ -506,8 +506,18 @@ void ClipboardAssistant::onImageDownloaded(QNetworkReply* rep, QString u) {
 }
 
 void ClipboardAssistant::loadModules() {
-    m_modules.clear(); 
-    qDeleteAll(m_pluginLoaders);
+    m_modules.clear();
+    delete m_regexAssistant;
+    m_regexAssistant = nullptr;
+    delete m_externalAppAssistant;
+    m_externalAppAssistant = nullptr;
+    delete m_textInputAssistant;
+    m_textInputAssistant = nullptr;
+    for (QPluginLoader* loader : m_pluginLoaders) {
+        if (!loader) continue;
+        loader->unload();
+        delete loader;
+    }
     m_pluginLoaders.clear();
     m_regexAssistant = new RegExAssistant(this); 
     m_modules.append({m_regexAssistant, true, "Built-in", nullptr});
@@ -684,6 +694,10 @@ void ClipboardAssistant::onRunActionSet(IClipboardModule*, QString asid) {
         }
     }
 
+    if (m_activeModule) {
+        m_activeModule->abort();
+        m_activeModule = nullptr;
+    }
     if (m_currentExecutor) m_currentExecutor->stop();
     ui->textOutput->clear();
     ui->btnCancel->setVisible(true);
@@ -847,6 +861,7 @@ void ClipboardAssistant::onBtnImportActionSetClicked() {
     
     saveSettings();
     updateActionSetShortcuts();
+    updateButtonsState();
     
     if (!reports.isEmpty()) {
         QDialog dlg(this); dlg.setWindowTitle(tr("Import Report"));
@@ -946,6 +961,10 @@ void ClipboardAssistant::onBtnCopyOutputClicked() {
 void ClipboardAssistant::onBtnPasteClicked() { onBtnCopyOutputClicked(); hide(); QTimer::singleShot(500, []() { sendCtrlV(); }); }
 void ClipboardAssistant::onBtnSettingsClicked() { Setting dlg(m_modules, this); if (dlg.exec() == QDialog::Accepted) { loadModules(); reloadActionSets(); } }
 void ClipboardAssistant::onBtnCancelClicked() { 
+    if (m_activeModule) {
+        m_activeModule->abort();
+        m_activeModule = nullptr;
+    }
     if (m_currentExecutor) m_currentExecutor->stop();
     if (m_activeModule) { 
         m_activeModule->abort(); 
@@ -1095,14 +1114,6 @@ void ClipboardAssistant::handleModuleError(const QString& m) {
     m_activeModule = nullptr; 
     closeProgressReporter();
     if (!m.isEmpty()) QMessageBox::critical(this, tr("Error"), m); 
-}
-
-ModuleCallback::ModuleCallback(ClipboardAssistant* p) : QObject(p), m_parent(p) {}
-void ModuleCallback::onTextData(const QString& t, bool f) { m_parent->handleModuleOutput(t, true, f); }
-void ModuleCallback::onError(const QString& m) { m_parent->handleModuleError(m); }
-void ModuleCallback::onFinished() { 
-    // Delay deletion to ensure stack is unwound
-    QTimer::singleShot(0, this, &QObject::deleteLater); 
 }
 
 // --- SnippetOverlay Implementation ---

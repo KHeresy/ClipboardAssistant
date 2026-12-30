@@ -22,8 +22,6 @@
 #include "ui_ClipboardAssistant.h"
 #include "../Common/IClipboardModule.h"
 
-QT_END_NAMESPACE
-
 struct SelectionState;
 
 class SnippetOverlay : public QDialog {
@@ -43,18 +41,6 @@ private:
     QRect m_screenGeo; // My geometry in global logical coordinates
     QRect m_totalGeo;  // Total bounding box of all screens
     SelectionState* m_state;
-};
-
-class ModuleCallback : public QObject, public IModuleCallback {
-    Q_OBJECT
-public:
-    ModuleCallback(class ClipboardAssistant* parent);
-    void onTextData(const QString& text, bool isFinal) override;
-    void onError(const QString& message) override;
-    void onFinished() override;
-private:
-    class ClipboardAssistant* m_parent;
-    bool m_firstChunk = true;
 };
 
 class ClipboardAssistant : public QWidget
@@ -128,9 +114,9 @@ private:
     QList<QPluginLoader*> m_pluginLoaders;
     IClipboardModule* m_activeModule = nullptr;
     class PipelineExecutor* m_currentExecutor = nullptr;
-    class RegExAssistant* m_regexAssistant;
-    class ExternalAppAssistant* m_externalAppAssistant;
-    class TextInputAssistant* m_textInputAssistant;
+    class RegExAssistant* m_regexAssistant = nullptr;
+    class ExternalAppAssistant* m_externalAppAssistant = nullptr;
+    class TextInputAssistant* m_textInputAssistant = nullptr;
     QList<QShortcut*> m_localShortcuts;
     QNetworkAccessManager* m_networkManager;
     QString m_currentHtml;
@@ -174,6 +160,5 @@ private:
     void handleModuleError(const QString& msg);
     void closeProgressReporter();
     
-    friend class ModuleCallback;
     friend class PipelineExecutor;
 };

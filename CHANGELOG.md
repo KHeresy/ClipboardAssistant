@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Set `QCoreApplication::applicationVersion` in `main.cpp` and linked `ClipboardAssistant.rc` to `Common/Version.h`.
 - Bumped version to `0.3.1`.
 
+### Fixed
+- Fixed streaming output accumulation in `PipelineExecutor::onTextData()` so multi-step pipelines receive chunks emitted with `isFinal == false`.
+- Added null check for `initialData` and copied `urls()` in `PipelineExecutor` to preserve `IClipboardModule::File` data.
+- Fixed memory leaks in `PipelineExecutor` (`m_nextData` cleanup and `deleteLater()` in `stop()`), guarded queued callbacks with `QPointer`, and aborted the active module before restarting a pipeline.
+- Added null-pointer check in `ActionSetSettings::loadParamsForAction()` when a plugin fails to load.
+- Fixed `ClipboardAssistant::loadModules()` to delete old built-in assistant instances and unload plugins before deleting `QPluginLoader`, and refreshed button state after importing action sets.
+- Replaced raw `QByteArray*` buffer with `std::shared_ptr<QByteArray>` in `OpenAIAssistant::process()` to prevent leaks on `abort()`.
+- Removed unused `ModuleCallback` dead code and stray `QT_END_NAMESPACE` macros.
+
 ## [0.3.0] - 2026-05-05
 
 ### Added

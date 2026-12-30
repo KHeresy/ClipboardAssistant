@@ -101,8 +101,6 @@ public:
     virtual void showConfiguration(QWidget* parent) {}
 };
 
-QT_END_NAMESPACE
-
 #define IClipboardModule_iid "org.gemini.ClipboardAssistant.IClipboardModule/1.0"
 Q_DECLARE_INTERFACE(IClipboardModule, IClipboardModule_iid)
 Q_DECLARE_OPERATORS_FOR_FLAGS(IClipboardModule::DataTypes)
