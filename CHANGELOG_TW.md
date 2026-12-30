@@ -23,6 +23,10 @@
 - 修正 `ClipboardAssistant::loadModules()` 重載時釋放舊內建助手與先 `unload()` 再刪除 `QPluginLoader`，並於匯入動作集後補呼叫 `updateButtonsState()`。
 - 將 `OpenAIAssistant::process()` 的 `QByteArray* buf` 改為 `std::shared_ptr<QByteArray>`，避免中途 `abort()` 造成記憶體洩漏。
 - 移除未使用的 `ModuleCallback` 死碼與孤立的 `QT_END_NAMESPACE` 巨集。
+- 於關閉與重載模組時先停止執行中 Pipeline、中止所有模組並處理延遲釋放事件後再卸載 DLL，並以 `QPointer<ClipboardAssistant>` 保護 `PipelineExecutor`。
+- 新增舊版模組全域設定自動遷移（`Modules/{module->name()}/Global` → `Modules/{module->id()}/Global`）。
+- 強化 ActionSet JSON 匯入驗證（缺少欄位、參數型別、步驟輸入輸出相容性、`CompletionAction` 範圍與快捷鍵重複檢查）。
+- 記錄並於設定視窗顯示完整外掛載入診斷資訊（預期／實際回報 API 版本與 `QPluginLoader` 錯誤內容）。
 
 ## [0.3.0] - 2026-05-05
 

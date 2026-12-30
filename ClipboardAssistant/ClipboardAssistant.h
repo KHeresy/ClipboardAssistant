@@ -95,6 +95,7 @@ private slots:
 
 private:
     void loadModules();
+    void stopActivePipelineAndModules();
     void reloadActionSets(); // Helper to refresh list
     void loadSettings();
     void saveSettings();

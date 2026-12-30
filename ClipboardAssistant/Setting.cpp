@@ -285,8 +285,18 @@ void Setting::slotFailedModules()
 
     QStringList failedModules;
     for (const auto& info : m_failedModuleInfos) {
-        failedModules << tr("Module: %1\nReason: %2")
-            .arg(info.filePath, info.loadError.isEmpty() ? tr("Unknown error") : info.loadError);
+        const QString reportedApi = info.reportedApiVersion >= 0
+            ? QString::number(info.reportedApiVersion)
+            : tr("N/A");
+        QString detail = tr("Module: %1\nReason: %2\nAPI Version: expected %3, reported %4")
+            .arg(info.filePath,
+                 info.loadError.isEmpty() ? tr("Unknown error") : info.loadError,
+                 QString::number(info.expectedApiVersion),
+                 reportedApi);
+        if (!info.loaderError.isEmpty() && info.loaderError != info.loadError) {
+            detail += tr("\nLoader Error: %1").arg(info.loaderError);
+        }
+        failedModules << detail;
     }
 
     QMessageBox::warning(this,

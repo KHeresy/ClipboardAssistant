@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `ClipboardAssistant::loadModules()` to delete old built-in assistant instances and unload plugins before deleting `QPluginLoader`, and refreshed button state after importing action sets.
 - Replaced raw `QByteArray*` buffer with `std::shared_ptr<QByteArray>` in `OpenAIAssistant::process()` to prevent leaks on `abort()`.
 - Removed unused `ModuleCallback` dead code and stray `QT_END_NAMESPACE` macros.
+- Stopped active pipelines, aborted modules, and flushed deferred deletions before unloading plugins during shutdown/reload, and guarded `PipelineExecutor` with `QPointer<ClipboardAssistant>`.
+- Added automatic migration of legacy host-managed module settings from `Modules/{module->name()}/Global` to `Modules/{module->id()}/Global`.
+- Strengthened Action Set JSON import validation (missing fields, parameter types, step input/output compatibility, completion action bounds, and duplicate shortcuts).
+- Recorded and displayed full plugin load diagnostics (expected/reported API version and `QPluginLoader` error details).
 
 ## [0.3.0] - 2026-05-05
 

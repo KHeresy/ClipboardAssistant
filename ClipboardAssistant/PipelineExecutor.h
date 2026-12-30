@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QMimeData>
 #include "../Common/IClipboardModule.h"
 #include "ClipboardAssistant.h"
@@ -24,7 +25,7 @@ private slots:
     void executeNext();
 
 private:
-    ClipboardAssistant* m_parent;
+    QPointer<ClipboardAssistant> m_parent;
     ClipboardAssistant::ActionSetInfo m_info;
     int m_currentIdx;
     QMimeData* m_currentData;

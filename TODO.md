@@ -22,13 +22,13 @@
   - 該類別已不再被使用，應予清除以簡化介面。
 - [x] **修正孤立的 `QT_END_NAMESPACE` 巨集**（`Common/IClipboardModule.h`、`ClipboardAssistant/ClipboardAssistant.h`）
   - 補上對應的 `QT_BEGIN_NAMESPACE` 或移除多餘的 `QT_END_NAMESPACE`。
-- [ ] **程式關閉時安全停止 Pipeline 與清理模組**（`ClipboardAssistant/ClipboardAssistant.cpp`）
+- [x] **程式關閉時安全停止 Pipeline 與清理模組**（`ClipboardAssistant/ClipboardAssistant.cpp`）
   - 在 `ClipboardAssistant::~ClipboardAssistant()` 卸載 plugin loader 前，先停止所有執行中的 `PipelineExecutor` 並等待非同步模組 `abort()` / cleanup 完成，避免已關閉視窗或卸載中模組仍收到回呼。
-- [ ] **舊版模組設定遷移**
+- [x] **舊版模組設定遷移**
   - 在升級／啟動流程中，自動將舊的 host 管理模組設定從 `Modules/{module->name()}/Global` 遷移到 `Modules/{module->id()}/Global`。
-- [ ] **強化匯入 ActionSet 的驗證**
+- [x] **強化匯入 ActionSet 的驗證**
   - 檢查缺少欄位、參數型別不正確、模組不相容與快捷鍵重複等情況。
-- [ ] **補齊外部外掛載入診斷資訊**
+- [x] **補齊外部外掛載入診斷資訊**
   - 記錄並顯示更完整的診斷資訊，包括預期 API 版本、實際回報版本與完整 `QPluginLoader` error 內容。
 
 ---

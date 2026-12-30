@@ -34,6 +34,7 @@
 #include <QJsonArray>
 #include <QFileDialog>
 #include <QFile>
+#include <QDebug>
 #include <QGraphicsOpacityEffect>
 #include "RegExAssistant.h"
 #include "ExternalAppAssistant.h"
@@ -99,6 +100,14 @@ ClipboardAssistant::ClipboardAssistant(QWidget *parent) : QWidget(parent), ui(ne
 }
 ClipboardAssistant::~ClipboardAssistant() {
     unregisterGlobalHotkey();
+    stopActivePipelineAndModules();
+    m_modules.clear();
+    delete m_regexAssistant;
+    m_regexAssistant = nullptr;
+    delete m_externalAppAssistant;
+    m_externalAppAssistant = nullptr;
+    delete m_textInputAssistant;
+    m_textInputAssistant = nullptr;
     for (QPluginLoader* loader : m_pluginLoaders) {
         if (!loader) continue;
         loader->unload();
@@ -106,6 +115,24 @@ ClipboardAssistant::~ClipboardAssistant() {
     }
     m_pluginLoaders.clear();
     delete ui;
+}
+
+void ClipboardAssistant::stopActivePipelineAndModules() {
+    closeProgressReporter();
+    if (m_currentExecutor) {
+        m_currentExecutor->stop();
+        m_currentExecutor = nullptr;
+    }
+    if (m_activeModule) {
+        m_activeModule->abort();
+        m_activeModule = nullptr;
+    }
+    for (const auto& info : m_modules) {
+        if (info.module) {
+            info.module->abort();
+        }
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 void ClipboardAssistant::updateActionSetShortcuts() {
@@ -506,6 +533,7 @@ void ClipboardAssistant::onImageDownloaded(QNetworkReply* rep, QString u) {
 }
 
 void ClipboardAssistant::loadModules() {
+    stopActivePipelineAndModules();
     m_modules.clear();
     delete m_regexAssistant;
     m_regexAssistant = nullptr;
@@ -524,28 +552,40 @@ void ClipboardAssistant::loadModules() {
     m_externalAppAssistant = new ExternalAppAssistant(this);
     m_modules.append({m_externalAppAssistant, true, "Built-in", nullptr});
     m_textInputAssistant = new TextInputAssistant(this);
-    m_modules.append({ m_textInputAssistant, true, "", nullptr });
+    m_modules.append({ m_textInputAssistant, true, "Built-in", nullptr });
 
     // Load external modules (DLLs)
     QDir dir(QCoreApplication::applicationDirPath() + "/modules");
     for (const QString& f : dir.entryList({"*.dll"}, QDir::Files)) {
-        QPluginLoader* loader = new QPluginLoader(dir.absoluteFilePath(f));
+        const QString fullPath = dir.absoluteFilePath(f);
+        QPluginLoader* loader = new QPluginLoader(fullPath);
         QObject* p = loader->instance();
         if (p) { 
             IClipboardModule* iM = qobject_cast<IClipboardModule*>(p); 
             if (iM && iM->apiVersion() == IClipboardModuleApiVersion) {
                 m_pluginLoaders.append(loader);
-                m_modules.append({iM, false, f, loader, QString(), false});
+                m_modules.append({iM, false, f, loader, QString(), false, IClipboardModuleApiVersion, iM->apiVersion(), QString()});
             } else {
+                const int reportedVersion = iM ? iM->apiVersion() : -1;
+                const QString loaderErr = loader->errorString();
                 QString error = iM
-                    ? tr("API version mismatch. Host expects %1, plugin reports %2.").arg(IClipboardModuleApiVersion).arg(iM->apiVersion())
+                    ? tr("API version mismatch. Host expects %1, plugin reports %2.").arg(IClipboardModuleApiVersion).arg(reportedVersion)
                     : tr("Plugin does not implement the required IClipboardModule interface.");
-                m_modules.append({nullptr, false, f, nullptr, error, true});
+                qWarning() << "Failed to load module:" << fullPath
+                           << "| reason:" << error
+                           << "| expectedApi:" << IClipboardModuleApiVersion
+                           << "| reportedApi:" << reportedVersion
+                           << "| loaderError:" << loaderErr;
+                m_modules.append({nullptr, false, f, nullptr, error, true, IClipboardModuleApiVersion, reportedVersion, loaderErr});
                 loader->unload();
                 delete loader;
             }
         } else {
-            m_modules.append({nullptr, false, f, nullptr, loader->errorString(), true});
+            const QString loaderErr = loader->errorString();
+            qWarning() << "Failed to load module:" << fullPath
+                       << "| expectedApi:" << IClipboardModuleApiVersion
+                       << "| loaderError:" << loaderErr;
+            m_modules.append({nullptr, false, f, nullptr, loaderErr, true, IClipboardModuleApiVersion, -1, loaderErr});
             delete loader;
         }
     }
@@ -553,7 +593,34 @@ void ClipboardAssistant::loadModules() {
     QSettings s("Heresy", "ClipboardAssistant");
     for (const auto& info : m_modules) {
         if (!info.module) continue;
-        s.beginGroup("Modules/" + info.module->id() + "/Global");
+        const QString newGroup = "Modules/" + info.module->id() + "/Global";
+        const QString legacyGroup = "Modules/" + info.module->name() + "/Global";
+        if (newGroup != legacyGroup) {
+            s.beginGroup(newGroup);
+            const bool hasNewKeys = !s.childKeys().isEmpty();
+            s.endGroup();
+
+            if (!hasNewKeys) {
+                s.beginGroup(legacyGroup);
+                const QStringList legacyKeys = s.childKeys();
+                QVariantMap legacyValues;
+                for (const QString& key : legacyKeys) {
+                    legacyValues.insert(key, s.value(key));
+                }
+                s.endGroup();
+
+                if (!legacyValues.isEmpty()) {
+                    s.beginGroup(newGroup);
+                    for (auto it = legacyValues.cbegin(); it != legacyValues.cend(); ++it) {
+                        s.setValue(it.key(), it.value());
+                    }
+                    s.endGroup();
+                    s.remove(legacyGroup);
+                }
+            }
+        }
+
+        s.beginGroup(newGroup);
         QVariantMap globalParams;
         for (const auto& def : info.module->globalParameterDefinitions()) {
             globalParams[def.id] = s.value(def.id, def.defaultValue);
@@ -798,48 +865,157 @@ void ClipboardAssistant::onBtnImportActionSetClicked() {
     QString path = QFileDialog::getOpenFileName(this, tr("Import Action Set"), "", tr("JSON Files (*.json)"));
     if (path.isEmpty()) return;
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return;
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::critical(this, tr("Error"), tr("Failed to open file: %1").arg(file.errorString()));
+        return;
+    }
     
-    QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-    if (doc.isNull()) { QMessageBox::critical(this, tr("Error"), tr("Invalid JSON format.")); return; }
+    QJsonParseError parseError;
+    QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (doc.isNull()) {
+        QMessageBox::critical(this, tr("Error"), tr("Invalid JSON format: %1").arg(parseError.errorString()));
+        return;
+    }
     
     QStringList reports;
-    
-    auto processObj = [&](const QJsonObject& obj) {
+    QMap<QString, QString> usedShortcuts;
+    QSettings s("Heresy", "ClipboardAssistant");
+    if (s.value("EnableGlobalHotkey", true).toBool()) {
+        const QString ks = QKeySequence(s.value("GlobalHotkey", "Ctrl+Alt+V").toString()).toString(QKeySequence::PortableText);
+        if (!ks.isEmpty()) usedShortcuts.insert(ks, tr("Main Window"));
+    }
+    if (s.value("EnableCaptureHotkey", true).toBool()) {
+        const QString ks = QKeySequence(s.value("CaptureHotkey", "Ctrl+Alt+S").toString()).toString(QKeySequence::PortableText);
+        if (!ks.isEmpty()) usedShortcuts.insert(ks, tr("Screen Capture"));
+    }
+    for (auto it = m_actionSetMap.cbegin(); it != m_actionSetMap.cend(); ++it) {
+        const QString ks = it.value().customShortcut.toString(QKeySequence::PortableText);
+        if (!ks.isEmpty()) usedShortcuts.insert(ks, it.value().name);
+    }
+
+    auto findModule = [this](const QString& moduleId) -> IClipboardModule* {
+        for (const auto& mi : m_modules) {
+            if (mi.module && mi.module->id() == moduleId) return mi.module;
+        }
+        return nullptr;
+    };
+
+    auto processObj = [&](const QJsonValue& value) {
+        if (!value.isObject()) {
+            reports << tr("Skipped: Action entry is not a JSON object.");
+            return;
+        }
+        const QJsonObject obj = value.toObject();
         ActionSetInfo info;
         info.actionSetId = QUuid::createUuid().toString();
-        info.name = obj["Name"].toString();
-        if (info.name.isEmpty()) { reports << tr("Skipped: Missing 'Name' field."); return; }
-        info.customShortcut = QKeySequence(obj["Shortcut"].toString());
-        info.isCustomShortcutGlobal = obj["IsGlobal"].toBool();
-        info.isAutoCopy = obj["IsAutoCopy"].toBool();
-        info.isCaptureScreen = obj["IsCaptureScreen"].toBool();
-        info.isCaptureCopy = obj["IsCaptureCopy"].toBool();
-        info.completionAction = obj["CompletionAction"].toInt();
-        info.autoClose = obj["AutoClose"].toBool();
-        info.startHidden = obj["StartHidden"].toBool();
+        if (!obj.contains("Name") || !obj["Name"].isString() || obj["Name"].toString().trimmed().isEmpty()) {
+            reports << tr("Skipped: Missing or invalid 'Name' field.");
+            return;
+        }
+        info.name = obj["Name"].toString().trimmed();
+
+        const QString shortcutStr = obj.value("Shortcut").toString();
+        info.customShortcut = QKeySequence(shortcutStr);
+        const QString normalizedShortcut = info.customShortcut.toString(QKeySequence::PortableText);
+        if (!normalizedShortcut.isEmpty()) {
+            if (usedShortcuts.contains(normalizedShortcut)) {
+                reports << tr("Action '%1': Shortcut '%2' duplicates '%3'.").arg(info.name, normalizedShortcut, usedShortcuts.value(normalizedShortcut));
+            } else {
+                usedShortcuts.insert(normalizedShortcut, info.name);
+            }
+        }
+
+        info.isCustomShortcutGlobal = obj.value("IsGlobal").toBool();
+        info.isAutoCopy = obj.value("IsAutoCopy").toBool();
+        info.isCaptureScreen = obj.value("IsCaptureScreen").toBool();
+        info.isCaptureCopy = obj.value("IsCaptureCopy").toBool();
+        info.completionAction = obj.value("CompletionAction").toInt(CA_ShowResult);
+        if (info.completionAction < CA_ShowResult || info.completionAction > CA_Paste) {
+            reports << tr("Action '%1': Invalid 'CompletionAction' (%2), reset to Show Result.").arg(info.name).arg(info.completionAction);
+            info.completionAction = CA_ShowResult;
+        }
+        info.autoClose = obj.value("AutoClose").toBool();
+        info.startHidden = obj.value("StartHidden").toBool();
         
+        if (!obj.contains("Steps") || !obj["Steps"].isArray()) {
+            reports << tr("Action '%1': Missing or invalid 'Steps' array. Action skipped.").arg(info.name);
+            return;
+        }
+
         QJsonArray steps = obj["Steps"].toArray();
+        IClipboardModule* prevModule = nullptr;
         for (int i = 0; i < steps.size(); ++i) {
+            if (!steps[i].isObject()) {
+                reports << tr("Action '%1': Step %2 is not a JSON object. Step skipped.").arg(info.name).arg(i + 1);
+                continue;
+            }
             QJsonObject sObj = steps[i].toObject();
-            QString moduleId = sObj["Module"].toString();
-            if (moduleId.isEmpty()) moduleId = sObj["Plugin"].toString(); // 相容
+            QString moduleId = sObj.value("Module").toString();
+            if (moduleId.isEmpty()) moduleId = sObj.value("Plugin").toString(); // 相容
+            if (moduleId.isEmpty()) {
+                reports << tr("Action '%1': Step %2 is missing 'Module' field. Step skipped.").arg(info.name).arg(i + 1);
+                continue;
+            }
             
-            bool moduleExists = false;
-            for (auto& mi : m_modules) {
-                if (!mi.module) continue;
-                if (mi.module->id() == moduleId) {
-                    moduleExists = true;
-                    break;
+            IClipboardModule* module = findModule(moduleId);
+            if (!module) {
+                reports << tr("Action '%1': Module '%2' not found. Step skipped.").arg(info.name, moduleId);
+                continue;
+            }
+
+            if (prevModule && (prevModule->supportedOutputs() & module->supportedInputs()) == IClipboardModule::None) {
+                reports << tr("Action '%1': Step %2 ('%3') may be incompatible with previous step ('%4').")
+                               .arg(info.name).arg(i + 1).arg(module->name(), prevModule->name());
+            }
+
+            QVariantMap validatedParams;
+            if (sObj.contains("Params") && !sObj["Params"].isObject()) {
+                reports << tr("Action '%1': Step %2 'Params' is not an object. Using defaults.").arg(info.name).arg(i + 1);
+            } else {
+                const QJsonObject rawParams = sObj.value("Params").toObject();
+                validatedParams = rawParams.toVariantMap();
+                for (const auto& def : module->actionParameterDefinitions()) {
+                    if (!rawParams.contains(def.id)) continue;
+                    const QJsonValue jv = rawParams.value(def.id);
+                    bool validType = true;
+                    switch (def.type) {
+                    case ParameterType::Bool:
+                        validType = jv.isBool();
+                        break;
+                    case ParameterType::Number:
+                        validType = jv.isDouble() && (jv.toDouble() == static_cast<double>(jv.toInt()));
+                        break;
+                    case ParameterType::Decimal:
+                        validType = jv.isDouble();
+                        break;
+                    case ParameterType::Choice:
+                        validType = jv.isString();
+                        if (validType && !def.options.isEmpty() && !def.options.contains(jv.toString())) {
+                            reports << tr("Action '%1': Step %2 param '%3' value '%4' is not in allowed options.")
+                                           .arg(info.name).arg(i + 1).arg(def.id, jv.toString());
+                        }
+                        break;
+                    case ParameterType::String:
+                    case ParameterType::Text:
+                    case ParameterType::Password:
+                    case ParameterType::File:
+                    case ParameterType::Directory:
+                        validType = jv.isString();
+                        break;
+                    }
+                    if (!validType) {
+                        reports << tr("Action '%1': Step %2 param '%3' has invalid type. Reset to default.")
+                                       .arg(info.name).arg(i + 1).arg(def.id);
+                        validatedParams[def.id] = def.defaultValue;
+                    }
                 }
             }
             
-            if (!moduleExists) { reports << tr("Action '%1': Module '%2' not found. Step skipped.").arg(info.name, moduleId); continue; }
-            
             ModuleActionInstance step;
             step.moduleId = moduleId;
-            step.parameters = sObj["Params"].toObject().toVariantMap();
+            step.parameters = validatedParams;
             info.actions.append(step);
+            prevModule = module;
         }
         
         if (info.actions.isEmpty()) { reports << tr("Action '%1' has no valid steps and was not imported.").arg(info.name); }
@@ -848,15 +1024,17 @@ void ClipboardAssistant::onBtnImportActionSetClicked() {
 
     if (doc.isArray()) {
         QJsonArray arr = doc.array();
-        for (int i = 0; i < arr.size(); ++i) processObj(arr[i].toObject());
+        for (int i = 0; i < arr.size(); ++i) processObj(arr[i]);
     } else if (doc.isObject()) {
         QJsonObject root = doc.object();
         if (root.contains("Actions") && root["Actions"].isArray()) {
             QJsonArray arr = root["Actions"].toArray();
-            for (int i = 0; i < arr.size(); ++i) processObj(arr[i].toObject());
+            for (int i = 0; i < arr.size(); ++i) processObj(arr[i]);
         } else {
             processObj(root);
         }
+    } else {
+        reports << tr("Skipped: JSON root must be an object or array.");
     }
     
     saveSettings();

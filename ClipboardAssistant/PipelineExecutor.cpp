@@ -36,11 +36,11 @@ void PipelineExecutor::stop() {
 }
 
 void PipelineExecutor::onTextData(const QString& text, bool isFinal) {
-    if (m_cancelled) return;
+    if (m_cancelled || !m_parent) return;
 
     QPointer<PipelineExecutor> self(this);
     QMetaObject::invokeMethod(m_parent, [self, text, isFinal]() {
-        if (!self || self->m_cancelled) return;
+        if (!self || !self->m_parent || self->m_cancelled) return;
         self->m_parent->handleModuleOutput(text, !self->m_firstChunk, isFinal);
         if (self->m_firstChunk) self->m_firstChunk = false;
         self->m_accumulatedText += text;
@@ -62,9 +62,14 @@ void PipelineExecutor::onError(const QString& msg) {
     if (m_cancelled) return;
     m_cancelled = true; // 發生錯誤，整個 Pipeline 停止
     
+    if (!m_parent) {
+        deleteLater();
+        return;
+    }
+
     QPointer<PipelineExecutor> self(this);
     QMetaObject::invokeMethod(m_parent, [self, msg]() {
-        if (!self) return;
+        if (!self || !self->m_parent) return;
         self->m_parent->handleModuleError(msg);
         if (self->m_parent->m_currentExecutor == self) self->m_parent->m_currentExecutor = nullptr;
         self->deleteLater();
@@ -78,41 +83,42 @@ void PipelineExecutor::onFinished() {
 }
 
 void PipelineExecutor::executeNext() {
-    if (m_cancelled) return;
+    if (m_cancelled || !m_parent) return;
 
     if (m_currentIdx >= m_info.actions.size()) {
-        QMetaObject::invokeMethod(m_parent, [this]() {
-            if (m_cancelled) return;
+        QPointer<PipelineExecutor> self(this);
+        QMetaObject::invokeMethod(m_parent, [self]() {
+            if (!self || !self->m_parent || self->m_cancelled) return;
 
             // Perform Completion Action
-            if (m_info.completionAction == ClipboardAssistant::CA_CopyToClipboard || 
-                m_info.completionAction == ClipboardAssistant::CA_Paste) 
+            if (self->m_info.completionAction == ClipboardAssistant::CA_CopyToClipboard || 
+                self->m_info.completionAction == ClipboardAssistant::CA_Paste) 
             {
-                m_parent->onBtnCopyOutputClicked();
+                self->m_parent->onBtnCopyOutputClicked();
             }
 
-            if (m_info.completionAction == ClipboardAssistant::CA_Paste) {
+            if (self->m_info.completionAction == ClipboardAssistant::CA_Paste) {
                 QTimer::singleShot(500, []() { ClipboardAssistant::sendCtrlV(); });
             }
 
-            if (m_info.autoClose) {
-                m_parent->hide();
+            if (self->m_info.autoClose) {
+                self->m_parent->hide();
             } else {
-                m_parent->ui->btnCancel->setVisible(false);
-                m_parent->ui->labelStatus->setText(tr("Pipeline Done."));
-                m_parent->ui->progressBar->setVisible(false);
+                self->m_parent->ui->btnCancel->setVisible(false);
+                self->m_parent->ui->labelStatus->setText(tr("Pipeline Done."));
+                self->m_parent->ui->progressBar->setVisible(false);
                 
                 // If it was hidden and we are in "Show Result" mode, show it now
-                if (m_info.startHidden && m_info.completionAction == ClipboardAssistant::CA_ShowResult) {
-                    m_parent->show();
-                    m_parent->activateWindow();
+                if (self->m_info.startHidden && self->m_info.completionAction == ClipboardAssistant::CA_ShowResult) {
+                    self->m_parent->show();
+                    self->m_parent->activateWindow();
                 }
             }
 
-            m_parent->closeProgressReporter();
-            m_parent->m_activeModule = nullptr;
-            if (m_parent->m_currentExecutor == this) m_parent->m_currentExecutor = nullptr;
-            deleteLater();
+            self->m_parent->closeProgressReporter();
+            self->m_parent->m_activeModule = nullptr;
+            if (self->m_parent->m_currentExecutor == self) self->m_parent->m_currentExecutor = nullptr;
+            self->deleteLater();
         });
         return;
     }

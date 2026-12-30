@@ -51,12 +51,15 @@ struct ModuleActionTemplate {
 };
 
 struct ModuleInfo {
-    class IClipboardModule* module;
-    bool isInternal;
+    class IClipboardModule* module = nullptr;
+    bool isInternal = false;
     QString filePath;
     class QPluginLoader* loader = nullptr;
     QString loadError;
     bool loadFailed = false;
+    int expectedApiVersion = IClipboardModuleApiVersion;
+    int reportedApiVersion = -1;
+    QString loaderError;
 
     bool hostOwnsModule() const { return isInternal; }
     bool loaderOwnsModule() const { return !isInternal && loader != nullptr; }
