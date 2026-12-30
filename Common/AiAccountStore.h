@@ -242,3 +242,4 @@ inline QList<QImage> extractImagesFromMimeData(const QMimeData* data)
 }
 
 } // namespace AiAccountStore
+

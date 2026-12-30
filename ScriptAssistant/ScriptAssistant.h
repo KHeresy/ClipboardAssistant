@@ -2,8 +2,13 @@
 
 #include "scriptassistant_global.h"
 #include <QObject>
-#include <QJSEngine>
+#include <QPointer>
+#include <QThread>
+#include <QTimer>
+#include <memory>
 #include "../Common/IClipboardModule.h"
+
+struct ScriptRunState;
 
 class SCRIPTASSISTANT_EXPORT ScriptAssistant : public QObject, public IClipboardModule
 {
@@ -13,6 +18,7 @@ class SCRIPTASSISTANT_EXPORT ScriptAssistant : public QObject, public IClipboard
 
 public:
     ScriptAssistant();
+    ~ScriptAssistant() override;
 
     QString id() const override;
     QString name() const override;
@@ -25,8 +31,11 @@ public:
     DataTypes supportedOutputs() const override { return Text; }
     bool supportsStreaming() const override { return false; }
 
+    void abort() override;
     void process(const QMimeData* data, const QVariantMap& actionParams, const QVariantMap& globalParams, IModuleCallback* callback) override;
 
 private:
-    QJSEngine* m_engine;
+    std::shared_ptr<ScriptRunState> m_currentState;
+    QPointer<QThread> m_workerThread;
+    QTimer* m_timeoutTimer = nullptr;
 };

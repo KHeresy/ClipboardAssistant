@@ -27,5 +27,5 @@ public:
     void process(const QMimeData* data, const QVariantMap& actionParams, const QVariantMap& globalParams, IModuleCallback* callback) override;
 
 private:
-    QProcess* m_process;
+    QProcess* m_process = nullptr;
 };

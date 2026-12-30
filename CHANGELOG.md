@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bumped `IClipboardModuleApiVersion` to `2` and added `ModuleHostContext` injection (`setHostContext()`) so plugins no longer hardcode host `QSettings` identifiers.
 - Added shared `Common/AiAccountStore.h` for `OpenAIAssistant` and `GemmiAssistant`, stored stable Account IDs via `ParameterDefinition::optionValues` (with backward-compatible display-name lookup), and aligned `supportedInputs()` with image/image-file support (`Text | Image`).
 
+### Security
+- Hardened `ExternalAppAssistant` against command injection by parsing arguments via `QProcess::splitCommand()` before substituting `{text}`, launching with `QProcess::start(exe, args)`, and adding an optional `PassInputViaStdin` parameter.
+- Isolated each `ScriptAssistant` execution in a fresh `QJSEngine` on a worker thread with configurable `TimeoutMs` interruption via `QJSEngine::setInterrupted(true)` and `abort()` support.
+
 ## [0.3.1] - 2026-12-30
 
 ### Added

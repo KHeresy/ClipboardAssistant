@@ -18,6 +18,10 @@
 - 將 `IClipboardModuleApiVersion` 升級至 `2` 並新增 `ModuleHostContext` 注入（`setHostContext()`），移除外掛對宿主 `QSettings` 識別字串的硬編碼相依。
 - 新增共用標頭 `Common/AiAccountStore.h` 供 `OpenAIAssistant` 與 `GemmiAssistant` 共用帳號管理與圖片檔擷取；透過 `ParameterDefinition::optionValues` 改存穩定 Account ID（向下相容舊顯示名稱），並將 `supportedInputs()` 對齊實際實作（`Text | Image`）。
 
+### 安全性（Security）
+- 強化 `ExternalAppAssistant` 指令注入防護：改先以 `QProcess::splitCommand()` 解析參數後再替換 `{text}`、以 `QProcess::start(exe, args)` 啟動程式，並新增 `PassInputViaStdin` 選項支援透過標準輸入傳遞剪貼簿文字。
+- 強化 `ScriptAssistant` 執行隔離與逾時保護：每次執行改於背景執行緒建立全新 `QJSEngine`（避免全域變數殘留），並新增進階逾時參數 `TimeoutMs` 與 `abort()` 中斷機制（`QJSEngine::setInterrupted(true)`）。
+
 ## [0.3.1] - 2026-12-30
 
 ### 新增（Added）

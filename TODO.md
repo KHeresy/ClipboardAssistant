@@ -78,9 +78,9 @@
   - 抽離平台無關的 `ISecretStore` 介面（由宿主注入給外掛使用），避免外掛直接相依平台 API 或明文寫入 Registry。
   - 優先評估跨平台方案 `qtkeychain`（自動對應 Windows Credential Manager / macOS Keychain / Linux Secret Service）；若暫維持純 Windows `.vcxproj` 零額外相依，可先以 DPAPI（`CryptProtectData` / `CryptUnprotectData`）或 Windows Credential Manager 實作後端，日後再切換為 `qtkeychain`。
   - 讀取帳號時支援自動遷移舊的明文 `Key` 至 `ISecretStore` 並清除舊明文欄位。
-- [ ] **修正外部程式呼叫的指令注入風險**（`ClipboardAssistant/ExternalAppAssistant.cpp`）
+- [x] **修正外部程式呼叫的指令注入風險**（`ClipboardAssistant/ExternalAppAssistant.cpp`）
   - 改用 `QProcess::start(exe, argsList)` 或提供 stdin 傳入內容，避免 `startCommand(exe + " " + argsStr)` 字串拼接帶來的參數注入與路徑含空白失敗問題。
-- [ ] **強化 JavaScript 執行隔離與逾時保護**（`ScriptAssistant/ScriptAssistant.cpp`）
+- [x] **強化 JavaScript 執行隔離與逾時保護**（`ScriptAssistant/ScriptAssistant.cpp`）
   - 每次執行使用獨立 `QJSEngine` 或隔離作用域，避免前一次腳本的全域變數殘留。
   - 加入執行逾時保護，避免無窮迴圈卡死主執行緒 UI。
 - [ ] **剪貼簿 HTML 外部圖片下載改為可選設定**（`ClipboardAssistant/ClipboardAssistant.cpp`）
