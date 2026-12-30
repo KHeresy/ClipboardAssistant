@@ -1,0 +1,237 @@
+name: Windows build
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*.*.*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Validate release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $source = Get-Content 'Common\Version.h' -Raw
+          $match = [regex]::Match($source, 'CLIPBOARD_ASSISTANT_VERSION_STR\s+"(?<version>\d+\.\d+\.\d+)"')
+          if (-not $match.Success) {
+            throw 'Could not read CLIPBOARD_ASSISTANT_VERSION_STR from Common\Version.h.'
+          }
+          $expectedTag = "v$($match.Groups['version'].Value)"
+          if ($env:GITHUB_REF_NAME -ne $expectedTag) {
+            throw "Tag $env:GITHUB_REF_NAME does not match the application version ($expectedTag)."
+          }
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v3
+        with:
+          msbuild-architecture: x64
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.12.1
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          dir: C:/Qt
+          cache: true
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@master
+
+      - name: Download and set up QtMsBuild
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://download.qt.io/official_releases/vsaddin/3.5.0/qt-vsaddin-msbuild-3.5.0.zip'
+          $zipPath = Join-Path $env:RUNNER_TEMP 'qt-msbuild.zip'
+          $qtMsBuild = Join-Path $env:GITHUB_WORKSPACE 'ClipboardAssistant\QtMsBuild'
+
+          curl.exe -fL $url -o $zipPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to download QtMsBuild (curl exit code $LASTEXITCODE)."
+          }
+          Expand-Archive -Path $zipPath -DestinationPath $qtMsBuild -Force
+          if (-not (Test-Path (Join-Path $qtMsBuild 'qt.targets'))) {
+            throw "QtMsBuild files were not found at $qtMsBuild."
+          }
+
+      - name: Build solution
+        shell: pwsh
+        run: |
+          $qtDir = $env:QT_ROOT_DIR
+          $qtMsBuild = Join-Path $env:GITHUB_WORKSPACE 'ClipboardAssistant\QtMsBuild'
+          if (-not $qtDir -or -not (Test-Path $qtDir)) {
+            throw "Qt installation directory was not provided by install-qt-action: $qtDir"
+          }
+
+          & msbuild.exe ClipboardAssistant.slnx /m `
+            /p:Configuration=Release /p:Platform=x64 `
+            "/p:QtInstallDir=$qtDir" "/p:QtMsBuild=$qtMsBuild"
+          if ($LASTEXITCODE -ne 0) {
+            throw "MSBuild failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Package release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE 'x64\Release'
+          $modulesSourceDir = Join-Path $releaseDir 'modules'
+          $executable = Join-Path $releaseDir 'ClipboardAssistant.exe'
+          $qtBin = Join-Path $env:QT_ROOT_DIR 'bin'
+          $packageDir = Join-Path $env:GITHUB_WORKSPACE 'release\ClipboardAssistant'
+          $modulesDestDir = Join-Path $packageDir 'modules'
+          $translationsDest = Join-Path $packageDir 'translations'
+          $archive = Join-Path $env:GITHUB_WORKSPACE "ClipboardAssistant-$tag-Windows-x64.zip"
+
+          if (-not (Test-Path $executable)) {
+            throw "Release executable was not found: $executable"
+          }
+
+          $expectedPlugins = @('OpenAIAssistant.dll', 'GemmiAssistant.dll', 'ScriptAssistant.dll')
+          New-Item -ItemType Directory -Path $modulesDestDir -Force | Out-Null
+          New-Item -ItemType Directory -Path $translationsDest -Force | Out-Null
+          Copy-Item $executable $packageDir
+
+          $deployTargets = @((Join-Path $packageDir 'ClipboardAssistant.exe'))
+          foreach ($plugin in $expectedPlugins) {
+            $pluginSource = Join-Path $modulesSourceDir $plugin
+            if (-not (Test-Path $pluginSource)) {
+              throw "Release plugin was not found: $pluginSource"
+            }
+            $pluginDest = Join-Path $modulesDestDir $plugin
+            Copy-Item $pluginSource $pluginDest
+            $deployTargets += $pluginDest
+          }
+
+          & (Join-Path $qtBin 'windeployqt.exe') --release --compiler-runtime --no-translations --dir $packageDir @deployTargets
+          if ($LASTEXITCODE -ne 0) {
+            throw "windeployqt failed with exit code $LASTEXITCODE."
+          }
+
+          foreach ($qmDir in @($releaseDir, $modulesSourceDir, (Join-Path $releaseDir 'translations'))) {
+            if (Test-Path $qmDir) {
+              Copy-Item (Join-Path $qmDir '*.qm') $translationsDest -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+          foreach ($qtQmName in @('qt_zh_TW.qm', 'qtbase_zh_TW.qm')) {
+            $qtQmPath = Join-Path $env:QT_ROOT_DIR "translations\$qtQmName"
+            if (Test-Path $qtQmPath) {
+              Copy-Item $qtQmPath $translationsDest -Force
+            }
+          }
+
+          foreach ($doc in @('README.md', 'README_TW.md', 'CHANGELOG.md', 'CHANGELOG_TW.md', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md')) {
+            if (Test-Path $doc) {
+              Copy-Item $doc $packageDir
+            }
+          }
+          if (Test-Path 'licenses') {
+            Copy-Item 'licenses' $packageDir -Recurse
+          }
+
+          Compress-Archive -Path (Join-Path $packageDir '*') -DestinationPath $archive -Force
+
+      - name: Upload release package
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v6
+        with:
+          name: ClipboardAssistant-${{ github.ref_name }}-Windows-x64
+          path: ClipboardAssistant-${{ github.ref_name }}-Windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release package
+        uses: actions/download-artifact@v7
+        with:
+          name: ClipboardAssistant-${{ github.ref_name }}-Windows-x64
+
+      - name: Validate HeresyApps token
+        env:
+          HERESYAPPS_TOKEN: ${{ secrets.HERESYAPPS_TOKEN }}
+        run: |
+          if [[ -z "$HERESYAPPS_TOKEN" ]]; then
+            echo "::error::Set the HERESYAPPS_TOKEN repository secret with write access to KHeresy/HeresyApps."
+            exit 1
+          fi
+
+      - name: Checkout HeresyApps
+        uses: actions/checkout@v7
+        with:
+          repository: KHeresy/HeresyApps
+          ref: main
+          token: ${{ secrets.HERESYAPPS_TOKEN }}
+          path: heresyapps
+
+      - name: Prepare Scoop manifest
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          tag = os.environ['RELEASE_TAG']
+          version = tag.removeprefix('v')
+          asset_name = f'ClipboardAssistant-{tag}-Windows-x64.zip'
+          asset = Path(asset_name)
+          manifest_path = Path('heresyapps/bucket/clipboardassistant.json')
+
+          if not manifest_path.exists():
+              raise FileNotFoundError(f'Scoop manifest must be created before release: {manifest_path}')
+          manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+          manifest['version'] = version
+          manifest.setdefault('architecture', {})['64bit'] = {
+              'url': f'https://github.com/KHeresy/ClipboardAssistant/releases/download/{tag}/{asset_name}',
+              'hash': hashlib.sha256(asset.read_bytes()).hexdigest(),
+          }
+          manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+          PY
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ClipboardAssistant ${{ github.ref_name }}
+          generate_release_notes: true
+          files: ClipboardAssistant-${{ github.ref_name }}-Windows-x64.zip
+          fail_on_unmatched_files: true
+
+      - name: Commit Scoop manifest update
+        run: |
+          git -C heresyapps config user.name 'github-actions[bot]'
+          git -C heresyapps config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C heresyapps add bucket/clipboardassistant.json
+          if git -C heresyapps diff --cached --quiet; then
+            echo 'Scoop manifest is already up to date.'
+          else
+            git -C heresyapps commit -m "Update ClipboardAssistant to $GITHUB_REF_NAME"
+            git -C heresyapps push origin HEAD:main
+          fi
+
