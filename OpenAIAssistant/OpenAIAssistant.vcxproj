@@ -104,6 +104,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="..\Common\AiAccountStore.h" />
     <ClInclude Include="..\Common\IClipboardModule.h" />
     <ClInclude Include="..\Common\Version.h" />
     <ClCompile Include="OpenAIAssistant.cpp" />

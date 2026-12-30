@@ -45,19 +45,19 @@
   - 整合 `ClipboardAssistant/Setting.cpp` 與 `ClipboardAssistant/ActionSetSettings.cpp` 中重複的 `ParameterType` 表單建構與讀值邏輯。
   - 補齊 `Setting.cpp` 對 `ParameterType::File` 與 `ParameterType::Directory` 的支援。
   - 將 `Setting` 的 UI 建構與持久化邏輯拆開，降低建構子複雜度並讓外掛診斷更容易擴充。
-- [ ] **整合 AI 外掛共用帳號管理與統一設定流程**（`OpenAIAssistant/OpenAISettings.*`、`GemmiAssistant/GemmiSettings.*`）
+- [x] **整合 AI 外掛共用帳號管理與統一設定流程**（`OpenAIAssistant/OpenAISettings.*`、`GemmiAssistant/GemmiSettings.*`）
   - 減少兩者在帳號 CRUD、UI、`QSettings` 讀寫與 fallback `QInputDialog` 上的重複程式碼。
   - 統一外掛設定流程，減少 host-managed 設定與 plugin 自有進階對話框的分裂。
-- [ ] **帳號選擇改用穩定 Account ID**
+- [x] **帳號選擇改用穩定 Account ID**
   - 評估將動作集內的帳號參數改存穩定的 account ID 而非顯示名稱，避免帳號改名後既有 ActionSet 失效。
-- [ ] **解除外掛對宿主 `QSettings` 路徑的硬編碼相依**
+- [x] **解除外掛對宿主 `QSettings` 路徑的硬編碼相依**
   - 目前外掛直接寫死 `QSettings("Heresy", "ClipboardAssistant")`，建議改由宿主透過 `IClipboardModule` 注入設定命名空間或設定介面。
 - [x] **強化 `ModuleInfo` 中繼資料與擁有權模型**（`Common/IClipboardModule.h`）
   - 新增快取中繼資料（例如 `moduleId`、`displayName`、`version` 與標準化來源資訊），避免每次都直接讀取 live module instance。
   - 將 `isInternal` 改為更清楚的擁有權模型，例如 `enum class ModuleOwnership { HostOwned, LoaderOwned }`。
 - [x] **步驟相容性與輸入驗證**
   - 在 `ActionSetSettings` 儲存前與 Pipeline 執行前，依 `supportedInputs()` 與 `supportedOutputs()` 檢查步驟鏈相容性，並阻擋非法參數值或必填欄位空值。
-- [ ] **對齊 `supportedInputs()` 與實際實作**
+- [x] **對齊 `supportedInputs()` 與實際實作**
   - 特別是檢查並對齊 `OpenAIAssistant` 與 `GemmiAssistant` 宣告的 `File` 輸入支援與實際處理邏輯。
 - [x] **明確化 `PipelineExecutor` 混合資料傳遞規則**
   - 改善混合 mime data、累積串流文字與步驟間非文字輸出時的傳遞規則。

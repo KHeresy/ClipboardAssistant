@@ -231,9 +231,14 @@ QList<ActionSet> ActionSetRepository::importFromJson(const QJsonDocument& doc,
                         break;
                     case ParameterType::Choice:
                         validType = jv.isString();
-                        if (validType && !def.options.isEmpty() && !def.options.contains(jv.toString())) {
-                            reports << QCoreApplication::translate("ActionSetRepository", "Action '%1': Step %2 param '%3' value '%4' is not in allowed options.")
-                                           .arg(info.name).arg(i + 1).arg(def.id, jv.toString());
+                        if (validType && !def.options.isEmpty()) {
+                            const QString choiceStr = jv.toString();
+                            const bool inOptions = def.options.contains(choiceStr);
+                            const bool inValues = def.optionValues.contains(choiceStr);
+                            if (!inOptions && !inValues) {
+                                reports << QCoreApplication::translate("ActionSetRepository", "Action '%1': Step %2 param '%3' value '%4' is not in allowed options.")
+                                               .arg(info.name).arg(i + 1).arg(def.id, choiceStr);
+                            }
                         }
                         break;
                     case ParameterType::String:
@@ -288,3 +293,4 @@ QList<ActionSet> ActionSetRepository::importFromJson(const QJsonDocument& doc,
 
     return imported;
 }
+

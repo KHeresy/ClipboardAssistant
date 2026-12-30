@@ -34,9 +34,10 @@ QUrl buildGeminiUrl(QString baseUrl, QString suffix, const QString& model, const
 }
 }
 
-GemmiSettings::GemmiSettings(QWidget* parent)
+GemmiSettings::GemmiSettings(const ModuleHostContext& hostContext, QWidget* parent)
     : QDialog(parent)
     , ui(new Ui::GemmiSettingsClass)
+    , m_hostContext(hostContext)
 {
     ui->setupUi(this);
     m_networkManager = new QNetworkAccessManager(this);
@@ -68,34 +69,27 @@ GemmiSettings::~GemmiSettings()
 void GemmiSettings::loadAccounts()
 {
     m_loading = true;
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.beginGroup("Gemmi/Accounts");
-    const QStringList ids = s.childGroups();
-    for (const QString& id : ids) {
-        s.beginGroup(id);
-        GemmiAccount acc;
-        acc.id = id;
-        acc.displayName = s.value("Name").toString().trimmed();
-        acc.apiKey = s.value("Key").toString().trimmed();
-        acc.model = s.value("Model", "gemini-2.0-flash").toString().trimmed();
-        acc.systemPrompt = s.value("SystemPrompt", "You are a helpful assistant.").toString().trimmed();
-        acc.baseUrl = s.value("Url", "https://generativelanguage.googleapis.com/v1beta").toString().trimmed();
-        acc.customSuffix = s.value("Suffix", "/models/{model}:generateContent").toString().trimmed();
-        acc.authMode = normalizeAuthMode(s.value("AuthMode", "Bearer").toString());
-        m_accounts.insert(id, acc);
-
-        QListWidgetItem* item = new QListWidgetItem(acc.displayName, ui->listAccounts);
-        item->setData(Qt::UserRole, id);
-        s.endGroup();
+    const AiAccountDefaults defaults{
+        "gemini-2.0-flash",
+        "https://generativelanguage.googleapis.com/v1beta",
+        "/models/{model}:generateContent",
+        "You are a helpful assistant.",
+        "Chat",
+        "Bearer"
+    };
+    m_accounts = AiAccountStore::loadAccounts(m_hostContext, "Gemmi/Accounts", defaults);
+    for (auto it = m_accounts.begin(); it != m_accounts.end(); ++it) {
+        it.value().authMode = normalizeAuthMode(it.value().authMode);
+        QListWidgetItem* item = new QListWidgetItem(it.value().displayName, ui->listAccounts);
+        item->setData(Qt::UserRole, it.key());
     }
-    s.endGroup();
     m_loading = false;
 }
 
 void GemmiSettings::onAddAccount()
 {
     QString id = QUuid::createUuid().toString(QUuid::Id128);
-    GemmiAccount acc;
+    AiAccountConfig acc;
     acc.id = id;
     acc.displayName = QCoreApplication::translate("GemmiSettings", "New Account");
     acc.model = "gemini-2.0-flash";
@@ -134,7 +128,7 @@ void GemmiSettings::onAccountSelected()
     m_currentAccountId = item->data(Qt::UserRole).toString();
     ui->groupDetails->setEnabled(true);
 
-    const GemmiAccount& acc = m_accounts[m_currentAccountId];
+    const AiAccountConfig& acc = m_accounts[m_currentAccountId];
     ui->editName->setText(acc.displayName);
     ui->editKey->setText(acc.apiKey);
     ui->editModel->setText(acc.model);
@@ -224,7 +218,7 @@ void GemmiSettings::saveCurrentToMap()
 {
     if (m_currentAccountId.isEmpty() || !m_accounts.contains(m_currentAccountId)) return;
 
-    GemmiAccount& acc = m_accounts[m_currentAccountId];
+    AiAccountConfig& acc = m_accounts[m_currentAccountId];
     acc.displayName = ui->editName->text().trimmed();
     acc.apiKey = ui->editKey->text().trimmed();
     acc.model = ui->editModel->text().trimmed();
@@ -237,22 +231,6 @@ void GemmiSettings::saveCurrentToMap()
 void GemmiSettings::accept()
 {
     saveCurrentToMap();
-
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.remove("Gemmi/Accounts");
-    s.beginGroup("Gemmi/Accounts");
-    for (auto it = m_accounts.begin(); it != m_accounts.end(); ++it) {
-        s.beginGroup(it.key());
-        s.setValue("Name", it.value().displayName);
-        s.setValue("Key", it.value().apiKey);
-        s.setValue("Model", it.value().model);
-        s.setValue("SystemPrompt", it.value().systemPrompt);
-        s.setValue("Url", it.value().baseUrl);
-        s.setValue("Suffix", it.value().customSuffix);
-        s.setValue("AuthMode", it.value().authMode);
-        s.endGroup();
-    }
-    s.endGroup();
-
+    AiAccountStore::saveAccounts(m_hostContext, "Gemmi/Accounts", m_accounts, false);
     QDialog::accept();
 }

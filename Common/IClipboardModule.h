@@ -9,7 +9,7 @@
 #include <QVariant>
 #include <QMap>
 
-inline constexpr int IClipboardModuleApiVersion = 1;
+inline constexpr int IClipboardModuleApiVersion = 2;
 
 enum class ParameterType {
     String,
@@ -35,6 +35,12 @@ struct ParameterDefinition {
     QVariant stepValue;
     int decimals = 4;
     bool advanced = false;
+    QStringList optionValues;
+};
+
+struct ModuleHostContext {
+    QString settingsOrganization;
+    QString settingsApplication;
 };
 
 // Represents a single configured action instance in a pipeline
@@ -87,6 +93,7 @@ class IClipboardModule {
 public:
     virtual ~IClipboardModule() = default;
     virtual int apiVersion() const { return IClipboardModuleApiVersion; }
+    virtual void setHostContext(const ModuleHostContext& context) { Q_UNUSED(context); }
     
     virtual QString id() const = 0;
     virtual QString name() const = 0;

@@ -87,8 +87,23 @@ void ParameterFormWidget::setParameters(const QList<ParameterDefinition>& defs, 
         }
         case ParameterType::Choice: {
             auto* c = new QComboBox(this);
-            c->addItems(def.options);
-            c->setCurrentText(val.toString());
+            const bool hasSeparateValues = !def.optionValues.isEmpty() && def.optionValues.size() == def.options.size();
+            if (hasSeparateValues) {
+                for (int i = 0; i < def.options.size(); ++i) {
+                    c->addItem(def.options[i], def.optionValues[i]);
+                }
+                const QString target = val.toString();
+                int idx = c->findData(target);
+                if (idx < 0) {
+                    idx = c->findText(target);
+                }
+                if (idx >= 0) {
+                    c->setCurrentIndex(idx);
+                }
+            } else {
+                c->addItems(def.options);
+                c->setCurrentText(val.toString());
+            }
             widget = c;
             break;
         }
@@ -188,7 +203,14 @@ QVariantMap ParameterFormWidget::values() const
             if (auto* c = qobject_cast<QCheckBox*>(widget)) val = c->isChecked();
             break;
         case ParameterType::Choice:
-            if (auto* c = qobject_cast<QComboBox*>(widget)) val = c->currentText();
+            if (auto* c = qobject_cast<QComboBox*>(widget)) {
+                const QVariant dataVal = c->currentData();
+                if (dataVal.isValid() && !dataVal.toString().isEmpty()) {
+                    val = dataVal.toString();
+                } else {
+                    val = c->currentText();
+                }
+            }
             break;
         case ParameterType::Number:
             if (auto* s = qobject_cast<QSpinBox*>(widget)) val = s->value();
@@ -205,3 +227,4 @@ QVariantMap ParameterFormWidget::values() const
     }
     return result;
 }
+

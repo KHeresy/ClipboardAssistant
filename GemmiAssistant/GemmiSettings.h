@@ -2,25 +2,15 @@
 
 #include <QDialog>
 #include <QMap>
+#include "../Common/AiAccountStore.h"
 #include "ui_GemmiSettings.h"
-
-struct GemmiAccount {
-    QString id;
-    QString displayName;
-    QString apiKey;
-    QString model;
-    QString baseUrl;
-    QString customSuffix;
-    QString systemPrompt;
-    QString authMode;
-};
 
 class GemmiSettings : public QDialog
 {
     Q_OBJECT
 
 public:
-    GemmiSettings(QWidget* parent = nullptr);
+    explicit GemmiSettings(const ModuleHostContext& hostContext, QWidget* parent = nullptr);
     ~GemmiSettings();
 
     void accept() override;
@@ -38,8 +28,9 @@ private:
     void saveCurrentToMap();
 
     Ui::GemmiSettingsClass* ui;
+    ModuleHostContext m_hostContext;
     class QNetworkAccessManager* m_networkManager = nullptr;
-    QMap<QString, GemmiAccount> m_accounts;
+    QMap<QString, AiAccountConfig> m_accounts;
     QString m_currentAccountId;
     bool m_loading = false;
 };

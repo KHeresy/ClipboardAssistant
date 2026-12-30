@@ -27,3 +27,4 @@ struct ActionSet {
 };
 
 Q_DECLARE_METATYPE(ActionSet)
+

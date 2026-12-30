@@ -19,3 +19,4 @@ private:
     QList<ParameterDefinition> m_defs;
     QMap<QString, QWidget*> m_widgets;
 };
+

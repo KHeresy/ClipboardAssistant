@@ -1,5 +1,6 @@
 #include "GemmiAssistant.h"
 #include "../Common/Version.h"
+#include "../Common/AiAccountStore.h"
 #include "GemmiSettings.h"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -48,21 +49,18 @@ QString GemmiAssistant::version() const { return QStringLiteral(CLIPBOARD_ASSIST
 
 void GemmiAssistant::showConfiguration(QWidget* parent)
 {
-    GemmiSettings(parent).exec();
+    GemmiSettings(m_hostContext, parent).exec();
 }
 
 QList<ParameterDefinition> GemmiAssistant::actionParameterDefinitions() const
 {
-    QStringList accounts;
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.beginGroup("Gemmi/Accounts");
-    for (const QString& id : s.childGroups()) accounts << s.value(id + "/Name").toString();
-    s.endGroup();
-
-    if (accounts.isEmpty()) accounts << QCoreApplication::translate("GemmiAssistant", "Default (Not Configured)");
-
     return {
-        {"Account", QCoreApplication::translate("GemmiAssistant", "Account"), ParameterType::Choice, accounts.first(), accounts, QCoreApplication::translate("GemmiAssistant", "Select which Gemmi account to use")},
+        AiAccountStore::buildAccountParameterDefinition(
+            m_hostContext,
+            "Gemmi/Accounts",
+            QCoreApplication::translate("GemmiAssistant", "Default (Not Configured)"),
+            QCoreApplication::translate("GemmiAssistant", "Account"),
+            QCoreApplication::translate("GemmiAssistant", "Select which Gemmi account to use")),
         {"Prompt", QCoreApplication::translate("GemmiAssistant", "System Prompt"), ParameterType::Text, "", {}, QCoreApplication::translate("GemmiAssistant", "The prompt to send to the AI")},
         {"PromptMode", QCoreApplication::translate("GemmiAssistant", "Prompt Mode"), ParameterType::Choice, "Override", {"Override", "Append"}, QCoreApplication::translate("GemmiAssistant", "Choose whether to override or append to account default prompt")},
         {"MaxTokens", QCoreApplication::translate("GemmiAssistant", "Max Tokens"), ParameterType::Number, 0, {}, QCoreApplication::translate("GemmiAssistant", "Maximum tokens to generate (0 for model default)"), 0.0, 128000.0, 1.0, 0, true},
@@ -101,70 +99,40 @@ void GemmiAssistant::process(const QMimeData* data, const QVariantMap& actionPar
     QString prompt = actionParams.value("Prompt").toString();
     const QString promptMode = actionParams.value("PromptMode").toString();
 
-    QString key, model, urlStr, suffix, authMode, accountSystemPrompt;
-    bool found = false;
+    const AiAccountDefaults defaults{
+        "gemini-2.0-flash",
+        "https://generativelanguage.googleapis.com/v1beta",
+        "/models/{model}:generateContent",
+        "You are a helpful assistant.",
+        "Chat",
+        "api-key"
+    };
 
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.beginGroup("Gemmi/Accounts");
-    const QStringList accountIds = s.childGroups();
-    QStringList accountNames;
-    QMap<QString, QString> nameToId;
-
-    for (const QString& id : accountIds) {
-        const QString n = s.value(id + "/Name").toString().trimmed();
-        accountNames << n;
-        nameToId[n] = id;
-        if (n == targetAccount) {
-            key = s.value(id + "/Key").toString().trimmed();
-            model = s.value(id + "/Model", "gemini-2.0-flash").toString().trimmed();
-            urlStr = s.value(id + "/Url", "https://generativelanguage.googleapis.com/v1beta").toString().trimmed();
-            suffix = s.value(id + "/Suffix", "/models/{model}:generateContent").toString().trimmed();
-            authMode = normalizeAuthMode(s.value(id + "/AuthMode", "api-key").toString());
-            accountSystemPrompt = s.value(id + "/SystemPrompt", "You are a helpful assistant.").toString().trimmed();
-            found = true;
-        }
-    }
-    s.endGroup();
-
-    if (!found) {
-        QString selectedAccountName;
-        if (accountNames.isEmpty()) {
-            callback->onError(QCoreApplication::translate("GemmiAssistant", "Account not found or not configured. Please check Module Settings."));
-            return;
-        } else if (accountNames.size() == 1) {
-            selectedAccountName = accountNames.first();
-        } else {
-            bool ok = false;
-            selectedAccountName = QInputDialog::getItem(
-                QApplication::activeWindow(),
-                QCoreApplication::translate("GemmiAssistant", "Select Gemmi Account"),
-                QCoreApplication::translate("GemmiAssistant", "Account '%1' not found. Please select an account:").arg(targetAccount),
-                accountNames, 0, false, &ok);
-            if (!ok || selectedAccountName.isEmpty()) {
-                callback->onError(QCoreApplication::translate("GemmiAssistant", "No account selected."));
-                return;
-            }
-        }
-
-        const QString id = nameToId[selectedAccountName];
-        s.beginGroup("Gemmi/Accounts/" + id);
-        key = s.value("Key").toString().trimmed();
-        model = s.value("Model", "gemini-2.0-flash").toString().trimmed();
-        urlStr = s.value("Url", "https://generativelanguage.googleapis.com/v1beta").toString().trimmed();
-        suffix = s.value("Suffix", "/models/{model}:generateContent").toString().trimmed();
-        authMode = normalizeAuthMode(s.value("AuthMode", "api-key").toString());
-        accountSystemPrompt = s.value("SystemPrompt", "You are a helpful assistant.").toString().trimmed();
-        s.endGroup();
+    QString resolveError;
+    const auto accountOpt = AiAccountStore::resolveAccountForExecution(
+        m_hostContext,
+        "Gemmi/Accounts",
+        defaults,
+        targetAccount,
+        QCoreApplication::translate("GemmiAssistant", "Account not found or not configured. Please check Module Settings."),
+        QCoreApplication::translate("GemmiAssistant", "Select Gemmi Account"),
+        QCoreApplication::translate("GemmiAssistant", "Account '%1' not found. Please select an account:"),
+        QCoreApplication::translate("GemmiAssistant", "No account selected."),
+        resolveError);
+    if (!accountOpt) {
+        callback->onError(resolveError);
+        return;
     }
 
-    if (promptMode == "Append") {
-        if (!accountSystemPrompt.isEmpty() && !prompt.isEmpty()) prompt = accountSystemPrompt + "\n" + prompt;
-        else if (prompt.isEmpty()) prompt = accountSystemPrompt;
-    } else if (prompt.isEmpty()) {
-        prompt = accountSystemPrompt;
-    }
+    const AiAccountConfig& account = *accountOpt;
+    const QString key = account.apiKey;
+    QString model = account.model;
+    const QString urlStr = account.baseUrl;
+    const QString suffix = account.customSuffix;
+    const QString authMode = normalizeAuthMode(account.authMode);
+    const QString accountSystemPrompt = account.systemPrompt;
 
-    if (prompt.isEmpty()) prompt = "You are a helpful assistant.";
+    prompt = AiAccountStore::mergeSystemPrompt(accountSystemPrompt, prompt, promptMode);
 
     const QString overrideModel = actionParams.value("OverrideModel").toString().trimmed();
     if (!overrideModel.isEmpty()) model = overrideModel;
@@ -179,6 +147,7 @@ void GemmiAssistant::process(const QMimeData* data, const QVariantMap& actionPar
     }
 
     const QString inputText = (data->hasText() ? data->text() : QString());
+    const QList<QImage> images = AiAccountStore::extractImagesFromMimeData(data);
     QJsonArray parts;
     if (!inputText.isEmpty()) {
         QJsonObject textPart;
@@ -186,21 +155,18 @@ void GemmiAssistant::process(const QMimeData* data, const QVariantMap& actionPar
         parts.append(textPart);
     }
 
-    if (data->hasImage()) {
-        const QImage img = qvariant_cast<QImage>(data->imageData());
-        if (!img.isNull()) {
-            QByteArray ba;
-            QBuffer buf(&ba);
-            buf.open(QIODevice::WriteOnly);
-            img.save(&buf, "PNG");
+    for (const QImage& img : images) {
+        QByteArray ba;
+        QBuffer buf(&ba);
+        buf.open(QIODevice::WriteOnly);
+        img.save(&buf, "PNG");
 
-            QJsonObject part;
-            QJsonObject inlineData;
-            inlineData["mime_type"] = "image/png";
-            inlineData["data"] = QString::fromLatin1(ba.toBase64());
-            part["inline_data"] = inlineData;
-            parts.append(part);
-        }
+        QJsonObject part;
+        QJsonObject inlineData;
+        inlineData["mime_type"] = "image/png";
+        inlineData["data"] = QString::fromLatin1(ba.toBase64());
+        part["inline_data"] = inlineData;
+        parts.append(part);
     }
 
     if (parts.isEmpty()) {

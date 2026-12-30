@@ -1,5 +1,6 @@
 #include "OpenAIAssistant.h"
 #include "../Common/Version.h"
+#include "../Common/AiAccountStore.h"
 #include "OpenAISettings.h"
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -63,22 +64,17 @@ QString OpenAIAssistant::name() const { return tr("OpenAI Assistant"); }
 QString OpenAIAssistant::version() const { return QStringLiteral(CLIPBOARD_ASSISTANT_VERSION_STR); }
 
 void OpenAIAssistant::showConfiguration(QWidget* parent) {
-    OpenAISettings(parent).exec();
+    OpenAISettings(m_hostContext, parent).exec();
 }
 
 QList<ParameterDefinition> OpenAIAssistant::actionParameterDefinitions() const {
-    QStringList accounts;
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.beginGroup("OpenAI/Accounts");
-    for (const QString& id : s.childGroups()) {
-        accounts << s.value(id + "/Name").toString();
-    }
-    s.endGroup();
-
-    if (accounts.isEmpty()) accounts << QCoreApplication::translate("OpenAIAssistant", "Default (Not Configured)");
-
     return {
-        {"Account", QCoreApplication::translate("OpenAIAssistant", "Account"), ParameterType::Choice, accounts.first(), accounts, QCoreApplication::translate("OpenAIAssistant", "Select which OpenAI account to use")},
+        AiAccountStore::buildAccountParameterDefinition(
+            m_hostContext,
+            "OpenAI/Accounts",
+            QCoreApplication::translate("OpenAIAssistant", "Default (Not Configured)"),
+            QCoreApplication::translate("OpenAIAssistant", "Account"),
+            QCoreApplication::translate("OpenAIAssistant", "Select which OpenAI account to use")),
         {"Prompt", QCoreApplication::translate("OpenAIAssistant", "System Prompt"), ParameterType::Text, "", {}, QCoreApplication::translate("OpenAIAssistant", "The prompt to send to the AI")},
         {"PromptMode", QCoreApplication::translate("OpenAIAssistant", "Prompt Mode"), ParameterType::Choice, "Override", {"Override", "Append"}, QCoreApplication::translate("OpenAIAssistant", "Choose whether to override or append to account default prompt")},
         {"MaxTokens", QCoreApplication::translate("OpenAIAssistant", "Max Tokens"), ParameterType::Number, 0, {}, QCoreApplication::translate("OpenAIAssistant", "Maximum tokens to generate (0 for model default)"), 0.0, 128000.0, 1.0, 0, true},
@@ -116,86 +112,46 @@ void OpenAIAssistant::abort() {
 void OpenAIAssistant::process(const QMimeData* data, const QVariantMap& actionParams, const QVariantMap& globalParams, IModuleCallback* callback) {
     abort();
 
-    QString targetAccount = actionParams.value("Account").toString();
+    const QString targetAccount = actionParams.value("Account").toString();
     QString prompt = actionParams.value("Prompt").toString();
-    QString promptMode = actionParams.value("PromptMode").toString();
+    const QString promptMode = actionParams.value("PromptMode").toString();
 
-    // Find account info in internal settings
-    QString key, model, urlStr, suffix, apiType, authMode, accountSystemPrompt;
-    bool isAz = false;
-    bool found = false;
+    const AiAccountDefaults defaults{
+        "gpt-3.5-turbo",
+        "https://api.openai.com/v1",
+        "",
+        "You are a helpful assistant.",
+        "Chat",
+        "Bearer"
+    };
 
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.beginGroup("OpenAI/Accounts");
-    QStringList accountIds = s.childGroups();
-    QStringList accountNames;
-    QMap<QString, QString> nameToId;
-
-    for (const QString& id : accountIds) {
-        QString name = s.value(id + "/Name").toString().trimmed();
-        accountNames << name;
-        nameToId[name] = id;
-        if (name == targetAccount) {
-            key = s.value(id + "/Key").toString().trimmed();
-            model = s.value(id + "/Model").toString().trimmed();
-            urlStr = s.value(id + "/Url").toString().trimmed();
-            suffix = s.value(id + "/Suffix").toString().trimmed();
-            apiType = s.value(id + "/ApiType", "Chat").toString();
-            authMode = normalizeAuthMode(s.value(id + "/AuthMode", "Bearer").toString());
-            accountSystemPrompt = s.value(id + "/SystemPrompt").toString().trimmed();
-            isAz = s.value(id + "/IsAzure").toBool();
-            found = true;
-        }
-    }
-    s.endGroup();
-
-    if (!found) {
-        // Account fallback logic
-        QString selectedAccountName;
-        if (accountNames.isEmpty()) {
-            callback->onError(QCoreApplication::translate("OpenAIAssistant", "Account not found or not configured. Please check Module Settings."));
-            return;
-        } else if (accountNames.size() == 1) {
-            selectedAccountName = accountNames.first();
-        } else {
-            bool ok = false;
-            selectedAccountName = QInputDialog::getItem(QApplication::activeWindow(), 
-                QCoreApplication::translate("OpenAIAssistant", "Select OpenAI Account"), 
-                QCoreApplication::translate("OpenAIAssistant", "Account '%1' not found. Please select an account:").arg(targetAccount), 
-                accountNames, 0, false, &ok);
-            if (!ok || selectedAccountName.isEmpty()) {
-                callback->onError(QCoreApplication::translate("OpenAIAssistant", "No account selected."));
-                return;
-            }
-        }
-
-        // Load the selected account
-        QString id = nameToId[selectedAccountName];
-        s.beginGroup("OpenAI/Accounts/" + id);
-        key = s.value("Key").toString().trimmed();
-        model = s.value("Model").toString().trimmed();
-        urlStr = s.value("Url").toString().trimmed();
-        suffix = s.value("Suffix").toString().trimmed();
-        apiType = s.value("ApiType", "Chat").toString();
-        authMode = normalizeAuthMode(s.value("AuthMode", "Bearer").toString());
-        accountSystemPrompt = s.value("SystemPrompt").toString().trimmed();
-        isAz = s.value("IsAzure").toBool();
-        s.endGroup();
+    QString resolveError;
+    const auto accountOpt = AiAccountStore::resolveAccountForExecution(
+        m_hostContext,
+        "OpenAI/Accounts",
+        defaults,
+        targetAccount,
+        QCoreApplication::translate("OpenAIAssistant", "Account not found or not configured. Please check Module Settings."),
+        QCoreApplication::translate("OpenAIAssistant", "Select OpenAI Account"),
+        QCoreApplication::translate("OpenAIAssistant", "Account '%1' not found. Please select an account:"),
+        QCoreApplication::translate("OpenAIAssistant", "No account selected."),
+        resolveError);
+    if (!accountOpt) {
+        callback->onError(resolveError);
+        return;
     }
 
-    // Handle prompt mode: Override or Append
-    if (promptMode == "Append") {
-        if (!accountSystemPrompt.isEmpty() && !prompt.isEmpty()) {
-            prompt = accountSystemPrompt + "\n" + prompt;
-        } else if (prompt.isEmpty()) {
-            prompt = accountSystemPrompt;
-        }
-    } else {
-        // Override (default)
-        if (prompt.isEmpty()) prompt = accountSystemPrompt;
-    }
+    const AiAccountConfig& account = *accountOpt;
+    const QString key = account.apiKey;
+    QString model = account.model;
+    const QString urlStr = account.baseUrl;
+    const QString suffix = account.customSuffix;
+    const QString apiType = account.apiType;
+    const QString authMode = normalizeAuthMode(account.authMode);
+    const QString accountSystemPrompt = account.systemPrompt;
+    const bool isAz = account.isAzure;
 
-    if (prompt.isEmpty()) prompt = "You are a helpful assistant.";
+    prompt = AiAccountStore::mergeSystemPrompt(accountSystemPrompt, prompt, promptMode);
 
     // Override model if specified in action
     QString overrideModel = actionParams.value("OverrideModel").toString();
@@ -204,23 +160,21 @@ void OpenAIAssistant::process(const QMimeData* data, const QVariantMap& actionPa
     if (key.isEmpty()) { callback->onError(QCoreApplication::translate("OpenAIAssistant", "API Key is empty for the selected account.")); return; }
 
     const QString inputText = (data->hasText() ? data->text() : QString());
+    const QList<QImage> images = AiAccountStore::extractImagesFromMimeData(data);
     QJsonArray content;
     if (!inputText.isEmpty()) {
         QJsonObject o; o["type"] = "text"; o["text"] = inputText; content.append(o);
     }
-    if (data->hasImage()) {
-        QImage img = qvariant_cast<QImage>(data->imageData());
-        if (!img.isNull()) {
-            QByteArray ba; QBuffer buf(&ba); buf.open(QIODevice::WriteOnly); img.save(&buf, "PNG");
-            QJsonObject o; o["type"]="image_url"; 
-            QJsonObject u; u["url"]="data:image/png;base64,"+QString::fromLatin1(ba.toBase64());
-            o["image_url"]=u; content.append(o);
-        }
+    for (const QImage& img : images) {
+        QByteArray ba; QBuffer buf(&ba); buf.open(QIODevice::WriteOnly); img.save(&buf, "PNG");
+        QJsonObject o; o["type"] = "image_url";
+        QJsonObject u; u["url"] = "data:image/png;base64," + QString::fromLatin1(ba.toBase64());
+        o["image_url"] = u; content.append(o);
     }
 
     if (content.isEmpty()) { callback->onError(QCoreApplication::translate("OpenAIAssistant", "No content to process")); return; }
 
-    const bool hasImage = data->hasImage();
+    const bool hasImage = !images.isEmpty();
 
     QJsonArray msgs;
     QJsonObject sys; sys["role"] = "system"; sys["content"] = prompt; msgs.append(sys);

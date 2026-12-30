@@ -15,6 +15,8 @@
 - 抽離純資料模型 `ActionSet` 與 `ActionSetRepository`，統一 `QSettings` 與 JSON 的序列化與驗證邏輯。
 - 強化 `ModuleInfo` 快取中繼資料（`moduleId`、`displayName`、`version`、`sourceDescription`）與 `ModuleOwnership` 擁有權模型。
 - 抽離共用 `ParameterFormWidget`（補齊 `Setting` 對 `File`／`Directory` 的支援），拆離 `Setting` 一般設定讀寫，並於 `ActionSetSettings` 加上儲存前步驟相容性驗證。
+- 將 `IClipboardModuleApiVersion` 升級至 `2` 並新增 `ModuleHostContext` 注入（`setHostContext()`），移除外掛對宿主 `QSettings` 識別字串的硬編碼相依。
+- 新增共用標頭 `Common/AiAccountStore.h` 供 `OpenAIAssistant` 與 `GemmiAssistant` 共用帳號管理與圖片檔擷取；透過 `ParameterDefinition::optionValues` 改存穩定 Account ID（向下相容舊顯示名稱），並將 `supportedInputs()` 對齊實際實作（`Text | Image`）。
 
 ## [0.3.1] - 2026-12-30
 

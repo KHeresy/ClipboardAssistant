@@ -203,27 +203,27 @@ Error:
 <context>
     <name>OpenAISettings</name>
     <message>
-        <location filename="../OpenAISettings.cpp" line="126"/>
+        <location filename="../OpenAISettings.cpp" line="119"/>
         <source>New Account</source>
         <translation>新帳戶</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="205"/>
+        <location filename="../OpenAISettings.cpp" line="198"/>
         <source>Azure URL: </source>
         <translation>Azure URL： </translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="206"/>
+        <location filename="../OpenAISettings.cpp" line="199"/>
         <source>Legacy format also supported: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="209"/>
+        <location filename="../OpenAISettings.cpp" line="202"/>
         <source>Warning: Azure URL usually requires &apos;?api-version=&apos; parameter.</source>
         <translation>警告：Azure URL 通常需要 &apos;?api-version=&apos; 參數。</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="212"/>
+        <location filename="../OpenAISettings.cpp" line="205"/>
         <source>OpenAI URL: </source>
         <translation>OpenAI URL： </translation>
     </message>
@@ -232,40 +232,40 @@ Error:
         <translation type="vanished">警告：基礎 URL 通常不應包含 &apos;/chat/completions&apos;。</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="215"/>
+        <location filename="../OpenAISettings.cpp" line="208"/>
         <source>Warning: Base URL should usually NOT include endpoints like &apos;/chat/completions&apos;.</source>
         <translation>警告：基礎 URL 通常不應包含像 &apos;/chat/completions&apos; 這樣的端點。</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="219"/>
+        <location filename="../OpenAISettings.cpp" line="212"/>
         <source>Default suffix will be: </source>
         <translation>預設後綴將為： </translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="238"/>
-        <location filename="../OpenAISettings.cpp" line="271"/>
+        <location filename="../OpenAISettings.cpp" line="231"/>
+        <location filename="../OpenAISettings.cpp" line="264"/>
+        <location filename="../OpenAISettings.cpp" line="267"/>
         <location filename="../OpenAISettings.cpp" line="274"/>
-        <location filename="../OpenAISettings.cpp" line="281"/>
         <source>Test Connection</source>
         <translation>測試連線</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="238"/>
+        <location filename="../OpenAISettings.cpp" line="231"/>
         <source>API Key and URL are required.</source>
         <translation>需要 API Key 與 URL。</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="243"/>
+        <location filename="../OpenAISettings.cpp" line="236"/>
         <source>Testing...</source>
         <translation>測試中...</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="274"/>
+        <location filename="../OpenAISettings.cpp" line="267"/>
         <source>Connection successful!</source>
         <translation>連線成功！</translation>
     </message>
     <message>
-        <location filename="../OpenAISettings.cpp" line="281"/>
+        <location filename="../OpenAISettings.cpp" line="274"/>
         <source>Connection failed: %1</source>
         <translation>連線失敗：%1</translation>
     </message>

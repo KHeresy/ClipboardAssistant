@@ -54,22 +54,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ActionSetRepository.cpp" line="235"/>
+        <location filename="../ActionSetRepository.cpp" line="239"/>
         <source>Action &apos;%1&apos;: Step %2 param &apos;%3&apos; value &apos;%4&apos; is not in allowed options.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ActionSetRepository.cpp" line="248"/>
+        <location filename="../ActionSetRepository.cpp" line="253"/>
         <source>Action &apos;%1&apos;: Step %2 param &apos;%3&apos; has invalid type. Reset to default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ActionSetRepository.cpp" line="263"/>
+        <location filename="../ActionSetRepository.cpp" line="268"/>
         <source>Action &apos;%1&apos; has no valid steps and was not imported.</source>
         <translation type="unfinished">動作 &apos;%1&apos; 沒有有效的步驟，未被匯入。</translation>
     </message>
     <message>
-        <location filename="../ActionSetRepository.cpp" line="286"/>
+        <location filename="../ActionSetRepository.cpp" line="291"/>
         <source>Skipped: JSON root must be an object or array.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -231,134 +231,134 @@
         <translation>[未知內容]</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="716"/>
+        <location filename="../ClipboardAssistant.cpp" line="722"/>
         <source>Edit</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="719"/>
-        <location filename="../ClipboardAssistant.cpp" line="1004"/>
+        <location filename="../ClipboardAssistant.cpp" line="725"/>
+        <location filename="../ClipboardAssistant.cpp" line="1010"/>
         <source>Export</source>
         <translation>匯出</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="722"/>
+        <location filename="../ClipboardAssistant.cpp" line="728"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="752"/>
+        <location filename="../ClipboardAssistant.cpp" line="758"/>
         <source>Capture cancelled or failed.</source>
         <translation>螢幕截取已取消或失敗。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="736"/>
+        <location filename="../ClipboardAssistant.cpp" line="742"/>
         <source>No actions in this set.</source>
         <translation>此動作集中沒有動作。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="829"/>
+        <location filename="../ClipboardAssistant.cpp" line="835"/>
         <source>Edit Action Set</source>
         <translation>編輯動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="924"/>
+        <location filename="../ClipboardAssistant.cpp" line="930"/>
         <source>Failed to open file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="931"/>
+        <location filename="../ClipboardAssistant.cpp" line="937"/>
         <source>Invalid JSON format: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="940"/>
+        <location filename="../ClipboardAssistant.cpp" line="946"/>
         <source>Main Window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="944"/>
+        <location filename="../ClipboardAssistant.cpp" line="950"/>
         <source>Screen Capture</source>
         <translation type="unfinished">螢幕截取</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1031"/>
-        <location filename="../ClipboardAssistant.cpp" line="1048"/>
+        <location filename="../ClipboardAssistant.cpp" line="1037"/>
+        <location filename="../ClipboardAssistant.cpp" line="1054"/>
         <source>Clipboard Assistant</source>
         <translation>剪貼簿小幫手</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1050"/>
+        <location filename="../ClipboardAssistant.cpp" line="1056"/>
         <source>Show</source>
         <translation>顯示</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="870"/>
+        <location filename="../ClipboardAssistant.cpp" line="876"/>
         <source>Delete pipeline?</source>
         <translation>確定要刪除此流程嗎？</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="537"/>
+        <location filename="../ClipboardAssistant.cpp" line="542"/>
         <source>Built-in</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="538"/>
+        <location filename="../ClipboardAssistant.cpp" line="543"/>
         <source>&lt;i&gt;Built-in Module&lt;/i&gt;</source>
         <translation type="unfinished">&lt;i&gt;內建模組&lt;/i&gt;</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="566"/>
+        <location filename="../ClipboardAssistant.cpp" line="572"/>
         <source>&lt;i&gt;External Module: %1&lt;/i&gt;</source>
         <translation type="unfinished">&lt;i&gt;外部模組：%1&lt;/i&gt;</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="575"/>
+        <location filename="../ClipboardAssistant.cpp" line="581"/>
         <source>API version mismatch. Host expects %1, plugin reports %2.</source>
         <translation>API 版本不符合。需要 %1，但是外掛回報 %2。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="576"/>
+        <location filename="../ClipboardAssistant.cpp" line="582"/>
         <source>Plugin does not implement the required IClipboardModule interface.</source>
         <translation>外掛沒有實作需要的 IClipboardModule 介面</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="811"/>
+        <location filename="../ClipboardAssistant.cpp" line="817"/>
         <source>Pipeline Done.</source>
         <translation type="unfinished">流程執行完畢。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="848"/>
-        <location filename="../ClipboardAssistant.cpp" line="895"/>
+        <location filename="../ClipboardAssistant.cpp" line="854"/>
+        <location filename="../ClipboardAssistant.cpp" line="901"/>
         <source>Validation Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="870"/>
+        <location filename="../ClipboardAssistant.cpp" line="876"/>
         <source>Confirm</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="886"/>
+        <location filename="../ClipboardAssistant.cpp" line="892"/>
         <source>Add Action Set</source>
         <translation>新增動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="920"/>
+        <location filename="../ClipboardAssistant.cpp" line="926"/>
         <source>Import Action Set</source>
         <translation>匯入動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="920"/>
-        <location filename="../ClipboardAssistant.cpp" line="976"/>
-        <location filename="../ClipboardAssistant.cpp" line="998"/>
+        <location filename="../ClipboardAssistant.cpp" line="926"/>
+        <location filename="../ClipboardAssistant.cpp" line="982"/>
+        <location filename="../ClipboardAssistant.cpp" line="1004"/>
         <source>JSON Files (*.json)</source>
         <translation>JSON 檔案 (*.json)</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="924"/>
-        <location filename="../ClipboardAssistant.cpp" line="931"/>
-        <location filename="../ClipboardAssistant.cpp" line="1163"/>
+        <location filename="../ClipboardAssistant.cpp" line="930"/>
+        <location filename="../ClipboardAssistant.cpp" line="937"/>
+        <location filename="../ClipboardAssistant.cpp" line="1169"/>
         <source>Error</source>
         <translation>錯誤</translation>
     </message>
@@ -379,86 +379,86 @@
         <translation type="vanished">動作 &apos;%1&apos; 沒有有效的步驟，未被匯入。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="961"/>
+        <location filename="../ClipboardAssistant.cpp" line="967"/>
         <source>Import Report</source>
         <translation>匯入回報</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="963"/>
+        <location filename="../ClipboardAssistant.cpp" line="969"/>
         <source>Issues found during import:</source>
         <translation>匯入時發現以下問題：</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="969"/>
+        <location filename="../ClipboardAssistant.cpp" line="975"/>
         <source>Success</source>
         <translation>成功</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="969"/>
+        <location filename="../ClipboardAssistant.cpp" line="975"/>
         <source>Import completed successfully.</source>
         <translation>匯入成功完成。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="976"/>
+        <location filename="../ClipboardAssistant.cpp" line="982"/>
         <source>Export All Action Sets</source>
         <translation>匯出所有動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="990"/>
+        <location filename="../ClipboardAssistant.cpp" line="996"/>
         <source>Export All</source>
         <translation>全部匯出</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="990"/>
+        <location filename="../ClipboardAssistant.cpp" line="996"/>
         <source>All Action Sets exported successfully.</source>
         <translation>所有動作集已成功匯出。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="998"/>
+        <location filename="../ClipboardAssistant.cpp" line="1004"/>
         <source>Export Action Set</source>
         <translation>匯出動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1004"/>
+        <location filename="../ClipboardAssistant.cpp" line="1010"/>
         <source>Action Set exported successfully.</source>
         <translation>動作集已成功匯出。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="792"/>
-        <location filename="../ClipboardAssistant.cpp" line="1022"/>
-        <location filename="../ClipboardAssistant.cpp" line="1160"/>
+        <location filename="../ClipboardAssistant.cpp" line="798"/>
+        <location filename="../ClipboardAssistant.cpp" line="1028"/>
+        <location filename="../ClipboardAssistant.cpp" line="1166"/>
         <source>Cancelled.</source>
         <translation>已取消。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="794"/>
+        <location filename="../ClipboardAssistant.cpp" line="800"/>
         <source>
 [Cancelled]</source>
         <translation>
 [已取消]</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1030"/>
+        <location filename="../ClipboardAssistant.cpp" line="1036"/>
         <source>Processing...</source>
         <translation>處理中…</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1030"/>
+        <location filename="../ClipboardAssistant.cpp" line="1036"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1051"/>
+        <location filename="../ClipboardAssistant.cpp" line="1057"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1053"/>
+        <location filename="../ClipboardAssistant.cpp" line="1059"/>
         <source>Quit</source>
         <translation>結束</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1160"/>
+        <location filename="../ClipboardAssistant.cpp" line="1166"/>
         <source>Error.</source>
         <translation>錯誤。</translation>
     </message>
@@ -467,17 +467,17 @@
         <translation type="vanished">找不到「螢幕截圖」模組。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1066"/>
+        <location filename="../ClipboardAssistant.cpp" line="1072"/>
         <source>Main Window: %1</source>
         <translation>主視窗：%1</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1073"/>
+        <location filename="../ClipboardAssistant.cpp" line="1079"/>
         <source>Screen Capture: %1</source>
         <translation>螢幕截圖：%1</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1085"/>
+        <location filename="../ClipboardAssistant.cpp" line="1091"/>
         <source>Action &apos;%1&apos;: %2</source>
         <translation>動作 &apos;%1&apos;：%2</translation>
     </message>
@@ -677,23 +677,23 @@ Error:
 <context>
     <name>ParameterFormWidget</name>
     <message>
-        <location filename="../ParameterFormWidget.cpp" line="128"/>
+        <location filename="../ParameterFormWidget.cpp" line="143"/>
         <source>Select File</source>
         <translation type="unfinished">選取檔案</translation>
     </message>
     <message>
-        <location filename="../ParameterFormWidget.cpp" line="129"/>
+        <location filename="../ParameterFormWidget.cpp" line="144"/>
         <source>Select Directory</source>
         <translation type="unfinished">選取目錄</translation>
     </message>
     <message>
-        <location filename="../ParameterFormWidget.cpp" line="142"/>
-        <location filename="../ParameterFormWidget.cpp" line="145"/>
+        <location filename="../ParameterFormWidget.cpp" line="157"/>
+        <location filename="../ParameterFormWidget.cpp" line="160"/>
         <source>%1:</source>
         <translation type="unfinished">%1:</translation>
     </message>
     <message>
-        <location filename="../ParameterFormWidget.cpp" line="154"/>
+        <location filename="../ParameterFormWidget.cpp" line="169"/>
         <source>Advanced Settings</source>
         <translation type="unfinished">進階設定</translation>
     </message>

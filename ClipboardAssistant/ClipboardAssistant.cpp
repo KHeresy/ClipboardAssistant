@@ -527,7 +527,12 @@ void ClipboardAssistant::loadModules() {
         delete loader;
     }
     m_pluginLoaders.clear();
-    auto addBuiltInModule = [this](IClipboardModule* mod) {
+    ModuleHostContext hostContext;
+    hostContext.settingsOrganization = QCoreApplication::organizationName();
+    hostContext.settingsApplication = QCoreApplication::applicationName();
+
+    auto addBuiltInModule = [this, &hostContext](IClipboardModule* mod) {
+        mod->setHostContext(hostContext);
         ModuleInfo info;
         info.module = mod;
         info.ownership = ModuleOwnership::HostOwned;
@@ -555,6 +560,7 @@ void ClipboardAssistant::loadModules() {
         if (p) { 
             IClipboardModule* iM = qobject_cast<IClipboardModule*>(p); 
             if (iM && iM->apiVersion() == IClipboardModuleApiVersion) {
+                iM->setHostContext(hostContext);
                 m_pluginLoaders.append(loader);
                 ModuleInfo info;
                 info.module = iM;

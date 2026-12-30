@@ -137,45 +137,45 @@
 <context>
     <name>GemmiSettings</name>
     <message>
-        <location filename="../GemmiSettings.cpp" line="100"/>
+        <location filename="../GemmiSettings.cpp" line="94"/>
         <source>New Account</source>
         <translation>新帳戶</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="159"/>
+        <location filename="../GemmiSettings.cpp" line="153"/>
         <source>Gemini Native URL: </source>
         <translation>Gemini 原生 URL： </translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="161"/>
+        <location filename="../GemmiSettings.cpp" line="155"/>
         <source>Default suffix will be: /models/{model}:generateContent</source>
         <translation>預設後綴將為：/models/{model}:generateContent</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="176"/>
-        <location filename="../GemmiSettings.cpp" line="209"/>
-        <location filename="../GemmiSettings.cpp" line="212"/>
-        <location filename="../GemmiSettings.cpp" line="217"/>
+        <location filename="../GemmiSettings.cpp" line="170"/>
+        <location filename="../GemmiSettings.cpp" line="203"/>
+        <location filename="../GemmiSettings.cpp" line="206"/>
+        <location filename="../GemmiSettings.cpp" line="211"/>
         <source>Test Connection</source>
         <translation>測試連線</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="176"/>
+        <location filename="../GemmiSettings.cpp" line="170"/>
         <source>API Key, Model and URL are required.</source>
         <translation>API Key、模型與 URL 為必填。</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="181"/>
+        <location filename="../GemmiSettings.cpp" line="175"/>
         <source>Testing...</source>
         <translation>測試中...</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="212"/>
+        <location filename="../GemmiSettings.cpp" line="206"/>
         <source>Connection successful!</source>
         <translation>連線成功！</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="217"/>
+        <location filename="../GemmiSettings.cpp" line="211"/>
         <source>Connection failed: %1</source>
         <translation>連線失敗：%1</translation>
     </message>

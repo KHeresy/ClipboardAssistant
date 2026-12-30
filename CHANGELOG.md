@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Extracted pure `ActionSet` data model and `ActionSetRepository` for unified `QSettings` and JSON serialization/validation.
 - Enhanced `ModuleInfo` with cached metadata (`moduleId`, `displayName`, `version`, `sourceDescription`) and explicit `ModuleOwnership`.
 - Extracted shared `ParameterFormWidget` (including `File` and `Directory` support in `Setting`), separated `Setting` general settings persistence, and added pre-save step compatibility validation in `ActionSetSettings`.
+- Bumped `IClipboardModuleApiVersion` to `2` and added `ModuleHostContext` injection (`setHostContext()`) so plugins no longer hardcode host `QSettings` identifiers.
+- Added shared `Common/AiAccountStore.h` for `OpenAIAssistant` and `GemmiAssistant`, stored stable Account IDs via `ParameterDefinition::optionValues` (with backward-compatible display-name lookup), and aligned `supportedInputs()` with image/image-file support (`Text | Image`).
 
 ## [0.3.1] - 2026-12-30
 

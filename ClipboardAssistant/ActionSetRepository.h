@@ -21,3 +21,4 @@ public:
                                            QMap<QString, QString>& usedShortcuts,
                                            QStringList& reports);
 };
+
