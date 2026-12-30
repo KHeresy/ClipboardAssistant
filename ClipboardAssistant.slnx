@@ -3,6 +3,7 @@
     <Platform Name="x64" />
   </Configurations>
   <Project Path="ClipboardAssistant/ClipboardAssistant.vcxproj" Id="d55463c8-2f17-4bcb-942e-ae9bbf2f2da4">
+    <BuildDependency Project="GemmiAssistant/GemmiAssistant.vcxproj" />
     <BuildDependency Project="OpenAIAssistant/OpenAIAssistant.vcxproj" />
     <BuildDependency Project="ScriptAssistant/ScriptAssistant.vcxproj" />
   </Project>

@@ -75,7 +75,9 @@
 
 ### 安全性改善
 - [ ] **API Key 加密儲存**（`OpenAIAssistant`、`GemmiAssistant`）
-  - Windows 平台改用 DPAPI（`CryptProtectData` / `CryptUnprotectData`）或 Windows Credential Manager，避免明文寫入 Registry。
+  - 抽離平台無關的 `ISecretStore` 介面（由宿主注入給外掛使用），避免外掛直接相依平台 API 或明文寫入 Registry。
+  - 優先評估跨平台方案 `qtkeychain`（自動對應 Windows Credential Manager / macOS Keychain / Linux Secret Service）；若暫維持純 Windows `.vcxproj` 零額外相依，可先以 DPAPI（`CryptProtectData` / `CryptUnprotectData`）或 Windows Credential Manager 實作後端，日後再切換為 `qtkeychain`。
+  - 讀取帳號時支援自動遷移舊的明文 `Key` 至 `ISecretStore` 並清除舊明文欄位。
 - [ ] **修正外部程式呼叫的指令注入風險**（`ClipboardAssistant/ExternalAppAssistant.cpp`）
   - 改用 `QProcess::start(exe, argsList)` 或提供 stdin 傳入內容，避免 `startCommand(exe + " " + argsStr)` 字串拼接帶來的參數注入與路徑含空白失敗問題。
 - [ ] **強化 JavaScript 執行隔離與逾時保護**（`ScriptAssistant/ScriptAssistant.cpp`）
@@ -101,7 +103,7 @@
 
 ### 建置與測試
 - [x] **集中管理版本號**：將分散在 `ClipboardAssistant.rc` 與各模組 `version()` 的版本字串統一至共用標頭（如 `Common/Version.h`），並在 `main.cpp` 呼叫 `app.setApplicationVersion()`。
-- [ ] **補齊方案建置相依**（`ClipboardAssistant.slnx`）
+- [x] **補齊方案建置相依**（`ClipboardAssistant.slnx`）
   - 為 `ClipboardAssistant` 補上對 `GemmiAssistant` 的 `BuildDependency`。
 - [ ] **抽離 Core 靜態函式庫並建立單元測試**
   - 將核心邏輯（`PipelineExecutor`、`ActionSetRepository`、`RegExAssistant`、`ScriptAssistant`）獨立成靜態函式庫，並撰寫 Qt Test / GoogleTest 涵蓋：
