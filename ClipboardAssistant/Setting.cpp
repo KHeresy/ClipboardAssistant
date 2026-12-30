@@ -14,9 +14,32 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QProcess>
 #include <QMessageBox>
 #include <QStringList>
+
+namespace {
+QString resolveAutoStartExecutablePath()
+{
+    const QString rawPath = QCoreApplication::applicationFilePath();
+    const QFileInfo exeInfo(rawPath);
+    QDir versionDir = exeInfo.dir();
+    if (versionDir.dirName().compare("current", Qt::CaseInsensitive) != 0) {
+        QDir appDir = versionDir;
+        if (appDir.cdUp()) {
+            const QString appDirPath = QDir::cleanPath(appDir.absolutePath());
+            if (appDirPath.contains("/scoop/apps/", Qt::CaseInsensitive)) {
+                const QString currentExePath = QDir::cleanPath(appDir.filePath("current/" + exeInfo.fileName()));
+                if (QFileInfo::exists(currentExePath)) {
+                    return QDir::toNativeSeparators(currentExePath);
+                }
+            }
+        }
+    }
+    return QDir::toNativeSeparators(rawPath);
+}
+}
 
 Setting::Setting(const QList<ModuleInfo>& modules, QWidget *parent)
     : QDialog(parent)
@@ -325,7 +348,7 @@ void Setting::accept()
     // Save Auto-start
     QSettings bootSettings("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
     if (ui->checkBoxAutoStart->isChecked()) {
-        QString appPath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+        const QString appPath = resolveAutoStartExecutablePath();
         bootSettings.setValue("ClipboardAssistant", "\"" + appPath + "\"");
     } else {
         bootSettings.remove("ClipboardAssistant");
