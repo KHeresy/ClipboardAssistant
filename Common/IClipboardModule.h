@@ -50,10 +50,19 @@ struct ModuleActionTemplate {
     QVariantMap defaultParameters;
 };
 
+enum class ModuleOwnership {
+    HostOwned,
+    LoaderOwned
+};
+
 struct ModuleInfo {
     class IClipboardModule* module = nullptr;
-    bool isInternal = false;
+    ModuleOwnership ownership = ModuleOwnership::LoaderOwned;
+    QString moduleId;
+    QString displayName;
+    QString version;
     QString filePath;
+    QString sourceDescription;
     class QPluginLoader* loader = nullptr;
     QString loadError;
     bool loadFailed = false;
@@ -61,8 +70,8 @@ struct ModuleInfo {
     int reportedApiVersion = -1;
     QString loaderError;
 
-    bool hostOwnsModule() const { return isInternal; }
-    bool loaderOwnsModule() const { return !isInternal && loader != nullptr; }
+    bool hostOwnsModule() const { return ownership == ModuleOwnership::HostOwned; }
+    bool loaderOwnsModule() const { return ownership == ModuleOwnership::LoaderOwned && loader != nullptr; }
 };
 
 class IModuleCallback {

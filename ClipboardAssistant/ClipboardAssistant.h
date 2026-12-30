@@ -20,6 +20,7 @@
 #include <QTimer>
 #include <QPluginLoader>
 #include "ui_ClipboardAssistant.h"
+#include "ActionSet.h"
 #include "../Common/IClipboardModule.h"
 
 struct SelectionState;
@@ -57,12 +58,6 @@ public:
 
     static const int HOTKEY_ID_MAIN = 100;
     static const int HOTKEY_ID_CAPTURE = 99;
-
-    enum CompletionAction {
-        CA_ShowResult = 0,
-        CA_CopyToClipboard = 1,
-        CA_Paste = 2
-    };
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -113,8 +108,7 @@ private:
     QMenu* m_trayMenu;
     QList<ModuleInfo> m_modules;
     QList<QPluginLoader*> m_pluginLoaders;
-    IClipboardModule* m_activeModule = nullptr;
-    class PipelineExecutor* m_currentExecutor = nullptr;
+    QPointer<class PipelineExecutor> m_currentExecutor;
     class RegExAssistant* m_regexAssistant = nullptr;
     class ExternalAppAssistant* m_externalAppAssistant = nullptr;
     class TextInputAssistant* m_textInputAssistant = nullptr;
@@ -124,33 +118,21 @@ private:
     QImage m_currentImage;
     QSet<QString> m_pendingDownloads;
 
-    // Map list item unique ID to ActionSet configuration
-    struct ActionSetInfo {
-        QString actionSetId; // Internal UID
-        QString name;
-        QKeySequence customShortcut;
-        bool isCustomShortcutGlobal;
-        bool isAutoCopy;
-        bool isCaptureScreen = false;
-        bool isCaptureCopy = false;
-        int completionAction = 0; // 0: Show, 1: Copy, 2: Paste
-        bool autoClose = false;
-        bool startHidden = false;
-        QList<ModuleActionInstance> actions;
-        
+    struct ActionSetWidgets {
         QPointer<QPushButton> mainButton;
         QPointer<QLabel> lblContent;
     };
 
     void updateActionSetShortcuts();
-    void addActionSetWidget(const ActionSetInfo& info);
-    void setupActionSetWidget(QListWidgetItem* item, ActionSetInfo& info);
+    void addActionSetWidget(const ActionSet& info);
+    void setupActionSetWidget(QListWidgetItem* item, const ActionSet& info);
     QMimeData* captureScreenRegion(bool restoreWindow);
-    QMap<QString, ActionSetInfo> m_actionSetMap;
+    QMap<QString, ActionSet> m_actionSetMap;
+    QMap<QString, ActionSetWidgets> m_actionSetWidgets;
     // Plugin ID -> Global Settings
     QMap<QString, QVariantMap> m_globalSettingsMap;
-    // Map WinAPI Hotkey ID to ActionSetInfo
-    QMap<int, ActionSetInfo> m_hotkeyMap;
+    // Map WinAPI Hotkey ID to ActionSet ID
+    QMap<int, QString> m_hotkeyMap;
     int m_nextHotkeyId = 101; // Start after 100 (main app hotkey)
     
     QTimer* m_progressTimer;
@@ -160,6 +142,4 @@ private:
     void handleModuleOutput(const QString& text, bool append, bool isFinal);
     void handleModuleError(const QString& msg);
     void closeProgressReporter();
-    
-    friend class PipelineExecutor;
 };

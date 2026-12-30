@@ -39,6 +39,7 @@
 #include "RegExAssistant.h"
 #include "ExternalAppAssistant.h"
 #include "TextInputAssistant.h"
+#include "ActionSetRepository.h"
 #include "ActionSetSettings.h"
 #include "PipelineExecutor.h"
 #include <QDialogButtonBox>
@@ -123,10 +124,6 @@ void ClipboardAssistant::stopActivePipelineAndModules() {
         m_currentExecutor->stop();
         m_currentExecutor = nullptr;
     }
-    if (m_activeModule) {
-        m_activeModule->abort();
-        m_activeModule = nullptr;
-    }
     for (const auto& info : m_modules) {
         if (info.module) {
             info.module->abort();
@@ -143,7 +140,8 @@ void ClipboardAssistant::updateActionSetShortcuts() {
         QListWidgetItem* item = ui->listActionSets->item(i);
         QString uid = item->data(Qt::UserRole).toString();
         if (!m_actionSetMap.contains(uid)) continue;
-        ActionSetInfo& info = m_actionSetMap[uid];
+        ActionSet& info = m_actionSetMap[uid];
+        ActionSetWidgets widgets = m_actionSetWidgets.value(uid);
         
         QStringList shortcuts;
         if (dIdx <= 9) {
@@ -162,12 +160,12 @@ void ClipboardAssistant::updateActionSetShortcuts() {
             }
         }
         
-        if (info.lblContent) {
+        if (widgets.lblContent) {
             QString html = QString("<div align='center'>" 
                                    "<b style='font-size:11pt; color:black; background:transparent;'>%1</b><br/>" 
                                    "<span style='font-size:8pt; color:#666666; background:transparent;'>%2</span>" 
                                    "</div>").arg(info.name.toHtmlEscaped(), shortcuts.join(" / ").toHtmlEscaped());
-            info.lblContent->setText(html);
+            widgets.lblContent->setText(html);
         }
     }
     registerGlobalHotkey();
@@ -201,36 +199,14 @@ void ClipboardAssistant::saveSettings() {
     s.setValue("splitter_horizontal", ui->splitter_horizontal->saveState()); s.setValue("splitter_vertical", ui->splitter->saveState());
     s.setValue("AlwaysOnTop", ui->checkAlwaysOnTop->isChecked()); s.setValue("InputFontSize", ui->spinInputFontSize->value()); s.setValue("OutputFontSize", ui->spinOutputFontSize->value());
 
-    s.remove("Actions");
-    s.beginWriteArray("Actions");
+    QList<ActionSet> orderedSets;
     for (int i = 0; i < ui->listActionSets->count(); ++i) {
-        s.setArrayIndex(i);
         QString uid = ui->listActionSets->item(i)->data(Qt::UserRole).toString();
-        ActionSetInfo& info = m_actionSetMap[uid];
-        s.setValue("ActionSetId", info.actionSetId);
-        s.setValue("Name", info.name);
-        s.setValue("Shortcut", info.customShortcut.toString());
-        s.setValue("IsGlobal", info.isCustomShortcutGlobal);
-        s.setValue("IsAutoCopy", info.isAutoCopy);
-        s.setValue("IsCaptureScreen", info.isCaptureScreen);
-        s.setValue("IsCaptureCopy", info.isCaptureCopy);
-        s.setValue("CompletionAction", info.completionAction);
-        s.setValue("AutoClose", info.autoClose);
-        s.setValue("StartHidden", info.startHidden);
-        
-        s.beginWriteArray("Steps");
-        for (int j = 0; j < info.actions.size(); ++j) {
-            s.setArrayIndex(j);
-            s.setValue("Module", info.actions[j].moduleId);
-            s.beginGroup("Params");
-            for (auto it = info.actions[j].parameters.begin(); it != info.actions[j].parameters.end(); ++it) {
-                s.setValue(it.key(), it.value());
-            }
-            s.endGroup();
+        if (m_actionSetMap.contains(uid)) {
+            orderedSets.append(m_actionSetMap.value(uid));
         }
-        s.endArray();
     }
-    s.endArray();
+    ActionSetRepository::saveToSettings(s, orderedSets);
 }
 
 void ClipboardAssistant::onCheckAlwaysOnTopToggled(bool c) { setWindowFlags(c ? (windowFlags() | Qt::WindowStaysOnTopHint) : (windowFlags() & ~Qt::WindowStaysOnTopHint)); show(); }
@@ -308,13 +284,16 @@ bool ClipboardAssistant::nativeEvent(const QByteArray &et, void *m, qintptr *r) 
             onCaptureHotkey();
             return true;
         } else if (m_hotkeyMap.contains(id)) {
-            ActionSetInfo info = m_hotkeyMap[id];
+            const QString asid = m_hotkeyMap.value(id);
+            if (!m_actionSetMap.contains(asid)) return true;
+            const ActionSet info = m_actionSetMap.value(asid);
+            const ActionSetWidgets widgets = m_actionSetWidgets.value(asid);
             
-            auto act = [this, info]() {
+            auto act = [this, asid, info, widgets]() {
                 if (!info.startHidden) {
                     show(); activateWindow();
                 }
-                if (info.mainButton && info.mainButton->isEnabled()) onRunActionSet(nullptr, info.actionSetId);
+                if (widgets.mainButton && widgets.mainButton->isEnabled()) onRunActionSet(nullptr, asid);
             };
 
             if (info.isAutoCopy) {
@@ -463,9 +442,10 @@ void ClipboardAssistant::updateButtonsState() {
         for (const QUrl& u : d->urls()) if (db.mimeTypeForFile(u.toLocalFile()).name().startsWith("image/")) { cT |= IClipboardModule::Image; break; }
     }
     for (auto it = m_actionSetMap.begin(); it != m_actionSetMap.end(); ++it) {
-        if (it.value().mainButton) {
+        ActionSetWidgets widgets = m_actionSetWidgets.value(it.key());
+        if (widgets.mainButton) {
             if (it.value().actions.isEmpty()) {
-                it.value().mainButton->setEnabled(false);
+                widgets.mainButton->setEnabled(false);
                 continue;
             }
             IClipboardModule* firstModule = nullptr;
@@ -481,13 +461,13 @@ void ClipboardAssistant::updateButtonsState() {
                 if (it.value().isAutoCopy || it.value().isCaptureScreen) {
                     isEnabled = true;
                 }
-                it.value().mainButton->setEnabled(isEnabled);
+                widgets.mainButton->setEnabled(isEnabled);
                 
-                QGraphicsOpacityEffect* effect = qobject_cast<QGraphicsOpacityEffect*>(it.value().mainButton->graphicsEffect());
+                QGraphicsOpacityEffect* effect = qobject_cast<QGraphicsOpacityEffect*>(widgets.mainButton->graphicsEffect());
                 if (!isEnabled) {
                     if (!effect) {
-                        effect = new QGraphicsOpacityEffect(it.value().mainButton);
-                        it.value().mainButton->setGraphicsEffect(effect);
+                        effect = new QGraphicsOpacityEffect(widgets.mainButton);
+                        widgets.mainButton->setGraphicsEffect(effect);
                     }
                     effect->setOpacity(0.33);
                 } else {
@@ -496,11 +476,11 @@ void ClipboardAssistant::updateButtonsState() {
                     }
                 }
             } else {
-                it.value().mainButton->setEnabled(false);
-                QGraphicsOpacityEffect* effect = qobject_cast<QGraphicsOpacityEffect*>(it.value().mainButton->graphicsEffect());
+                widgets.mainButton->setEnabled(false);
+                QGraphicsOpacityEffect* effect = qobject_cast<QGraphicsOpacityEffect*>(widgets.mainButton->graphicsEffect());
                 if (!effect) {
-                    effect = new QGraphicsOpacityEffect(it.value().mainButton);
-                    it.value().mainButton->setGraphicsEffect(effect);
+                    effect = new QGraphicsOpacityEffect(widgets.mainButton);
+                    widgets.mainButton->setGraphicsEffect(effect);
                 }
                 effect->setOpacity(0.5);
             }
@@ -547,12 +527,24 @@ void ClipboardAssistant::loadModules() {
         delete loader;
     }
     m_pluginLoaders.clear();
-    m_regexAssistant = new RegExAssistant(this); 
-    m_modules.append({m_regexAssistant, true, "Built-in", nullptr});
+    auto addBuiltInModule = [this](IClipboardModule* mod) {
+        ModuleInfo info;
+        info.module = mod;
+        info.ownership = ModuleOwnership::HostOwned;
+        info.moduleId = mod->id();
+        info.displayName = mod->name();
+        info.version = mod->version();
+        info.filePath = tr("Built-in");
+        info.sourceDescription = tr("<i>Built-in Module</i>");
+        m_modules.append(info);
+    };
+
+    m_regexAssistant = new RegExAssistant(this);
+    addBuiltInModule(m_regexAssistant);
     m_externalAppAssistant = new ExternalAppAssistant(this);
-    m_modules.append({m_externalAppAssistant, true, "Built-in", nullptr});
+    addBuiltInModule(m_externalAppAssistant);
     m_textInputAssistant = new TextInputAssistant(this);
-    m_modules.append({ m_textInputAssistant, true, "Built-in", nullptr });
+    addBuiltInModule(m_textInputAssistant);
 
     // Load external modules (DLLs)
     QDir dir(QCoreApplication::applicationDirPath() + "/modules");
@@ -564,7 +556,18 @@ void ClipboardAssistant::loadModules() {
             IClipboardModule* iM = qobject_cast<IClipboardModule*>(p); 
             if (iM && iM->apiVersion() == IClipboardModuleApiVersion) {
                 m_pluginLoaders.append(loader);
-                m_modules.append({iM, false, f, loader, QString(), false, IClipboardModuleApiVersion, iM->apiVersion(), QString()});
+                ModuleInfo info;
+                info.module = iM;
+                info.ownership = ModuleOwnership::LoaderOwned;
+                info.moduleId = iM->id();
+                info.displayName = iM->name();
+                info.version = iM->version();
+                info.filePath = f;
+                info.sourceDescription = tr("<i>External Module: %1</i>").arg(f);
+                info.loader = loader;
+                info.expectedApiVersion = IClipboardModuleApiVersion;
+                info.reportedApiVersion = iM->apiVersion();
+                m_modules.append(info);
             } else {
                 const int reportedVersion = iM ? iM->apiVersion() : -1;
                 const QString loaderErr = loader->errorString();
@@ -576,7 +579,15 @@ void ClipboardAssistant::loadModules() {
                            << "| expectedApi:" << IClipboardModuleApiVersion
                            << "| reportedApi:" << reportedVersion
                            << "| loaderError:" << loaderErr;
-                m_modules.append({nullptr, false, f, nullptr, error, true, IClipboardModuleApiVersion, reportedVersion, loaderErr});
+                ModuleInfo info;
+                info.ownership = ModuleOwnership::LoaderOwned;
+                info.filePath = f;
+                info.loadError = error;
+                info.loadFailed = true;
+                info.expectedApiVersion = IClipboardModuleApiVersion;
+                info.reportedApiVersion = reportedVersion;
+                info.loaderError = loaderErr;
+                m_modules.append(info);
                 loader->unload();
                 delete loader;
             }
@@ -585,7 +596,15 @@ void ClipboardAssistant::loadModules() {
             qWarning() << "Failed to load module:" << fullPath
                        << "| expectedApi:" << IClipboardModuleApiVersion
                        << "| loaderError:" << loaderErr;
-            m_modules.append({nullptr, false, f, nullptr, loaderErr, true, IClipboardModuleApiVersion, -1, loaderErr});
+            ModuleInfo info;
+            info.ownership = ModuleOwnership::LoaderOwned;
+            info.filePath = f;
+            info.loadError = loaderErr;
+            info.loadFailed = true;
+            info.expectedApiVersion = IClipboardModuleApiVersion;
+            info.reportedApiVersion = -1;
+            info.loaderError = loaderErr;
+            m_modules.append(info);
             delete loader;
         }
     }
@@ -635,55 +654,27 @@ void ClipboardAssistant::reloadActionSets() {
     qDeleteAll(m_localShortcuts); 
     m_localShortcuts.clear();
     m_actionSetMap.clear();
+    m_actionSetWidgets.clear();
     ui->listActionSets->clear(); 
     
     QSettings s("Heresy", "ClipboardAssistant");
-    int size = s.beginReadArray("Actions");
-    for (int i = 0; i < size; ++i) {
-        s.setArrayIndex(i);
-        ActionSetInfo info;
-        info.actionSetId = s.value("ActionSetId").toString();
-        if (info.actionSetId.isEmpty()) info.actionSetId = QUuid::createUuid().toString();
-        info.name = s.value("Name").toString();
-        info.customShortcut = QKeySequence(s.value("Shortcut").toString());
-        info.isCustomShortcutGlobal = s.value("IsGlobal", false).toBool();
-        info.isAutoCopy = s.value("IsAutoCopy", false).toBool();
-        info.isCaptureScreen = s.value("IsCaptureScreen", false).toBool();
-        info.isCaptureCopy = s.value("IsCaptureCopy", false).toBool();
-        info.completionAction = s.value("CompletionAction", 0).toInt();
-        info.autoClose = s.value("AutoClose", false).toBool();
-        info.startHidden = s.value("StartHidden", false).toBool();
-        
-        int stepsSize = s.beginReadArray("Steps");
-        for (int j = 0; j < stepsSize; ++j) {
-            s.setArrayIndex(j);
-            ModuleActionInstance step;
-            step.moduleId = s.value("Module").toString();
-            if (step.moduleId.isEmpty()) step.moduleId = s.value("Plugin").toString(); // 相容舊版本
-            s.beginGroup("Params");
-            for (const QString& key : s.childKeys()) {
-                step.parameters[key] = s.value(key);
-            }
-            s.endGroup();
-            info.actions.append(step);
-        }
-        s.endArray();
+    const QList<ActionSet> loaded = ActionSetRepository::loadFromSettings(s);
+    for (const ActionSet& info : loaded) {
         addActionSetWidget(info);
     }
-    s.endArray();
     updateActionSetShortcuts();
     updateButtonsState();
 }
 
-void ClipboardAssistant::addActionSetWidget(const ActionSetInfo& f) {
+void ClipboardAssistant::addActionSetWidget(const ActionSet& f) {
     QListWidgetItem* item = new QListWidgetItem(ui->listActionSets);
     item->setSizeHint(QSize(0, 75));
     item->setData(Qt::UserRole, f.actionSetId);
     m_actionSetMap.insert(f.actionSetId, f);
-    setupActionSetWidget(item, m_actionSetMap[f.actionSetId]);
+    setupActionSetWidget(item, f);
 }
 
-void ClipboardAssistant::setupActionSetWidget(QListWidgetItem* item, ActionSetInfo& info) {
+void ClipboardAssistant::setupActionSetWidget(QListWidgetItem* item, const ActionSet& info) {
     QString asid = info.actionSetId;
     QWidget* row = new QWidget();
     QHBoxLayout* rowLayout = new QHBoxLayout(row);
@@ -706,8 +697,10 @@ void ClipboardAssistant::setupActionSetWidget(QListWidgetItem* item, ActionSetIn
     btnLayout->addWidget(lbl);
     rowLayout->addWidget(bM);
     connect(bM, &QPushButton::clicked, [this, asid]() { onRunActionSet(nullptr, asid); });
-    info.mainButton = bM;
-    info.lblContent = lbl;
+    ActionSetWidgets widgets;
+    widgets.mainButton = bM;
+    widgets.lblContent = lbl;
+    m_actionSetWidgets.insert(asid, widgets);
     QVBoxLayout* sideLayout = new QVBoxLayout();
     sideLayout->setContentsMargins(0,0,0,0);
     sideLayout->setSpacing(1);
@@ -738,7 +731,7 @@ void ClipboardAssistant::setupActionSetWidget(QListWidgetItem* item, ActionSetIn
 
 void ClipboardAssistant::onRunActionSet(IClipboardModule*, QString asid) {
     if (!m_actionSetMap.contains(asid)) return;
-    const ActionSetInfo& info = m_actionSetMap[asid];
+    const ActionSet info = m_actionSetMap.value(asid);
     if (info.actions.isEmpty()) {
         ui->labelStatus->setText(tr("No actions in this set."));
         return;
@@ -761,11 +754,10 @@ void ClipboardAssistant::onRunActionSet(IClipboardModule*, QString asid) {
         }
     }
 
-    if (m_activeModule) {
-        m_activeModule->abort();
-        m_activeModule = nullptr;
+    if (m_currentExecutor) {
+        m_currentExecutor->stop();
+        m_currentExecutor = nullptr;
     }
-    if (m_currentExecutor) m_currentExecutor->stop();
     ui->textOutput->clear();
     ui->btnCancel->setVisible(true);
     ui->progressBar->setVisible(true);
@@ -777,15 +769,63 @@ void ClipboardAssistant::onRunActionSet(IClipboardModule*, QString asid) {
     }
 
     const QMimeData* data = inputData ? inputData : QApplication::clipboard()->mimeData();
-    m_currentExecutor = new PipelineExecutor(this, info, data);
-    m_currentExecutor->start();
+    PipelineExecutor* executor = new PipelineExecutor(info, data, m_modules, m_globalSettingsMap, this);
+    m_currentExecutor = executor;
+
+    connect(executor, &PipelineExecutor::stepStarted, this, [this](int currentStep, int totalSteps, const QString& moduleName) {
+        const QString statusText = QString("[%1/%2] %3...").arg(currentStep).arg(totalSteps).arg(moduleName);
+        ui->labelStatus->setText(statusText);
+        if (m_progressDlg) {
+            m_progressDlg->setLabelText(statusText);
+        }
+    });
+    connect(executor, &PipelineExecutor::textOutput, this, [this](const QString& text, bool append, bool isFinal) {
+        handleModuleOutput(text, append, isFinal);
+    });
+    connect(executor, &PipelineExecutor::errorOccurred, this, [this, executor](const QString& msg) {
+        if (m_currentExecutor == executor) m_currentExecutor = nullptr;
+        handleModuleError(msg);
+    });
+    connect(executor, &PipelineExecutor::cancelled, this, [this, executor]() {
+        if (m_currentExecutor == executor) m_currentExecutor = nullptr;
+        ui->btnCancel->setVisible(false);
+        ui->labelStatus->setText(tr("Cancelled."));
+        ui->progressBar->setVisible(false);
+        ui->textOutput->append(tr("\n[Cancelled]"));
+        closeProgressReporter();
+    });
+    connect(executor, &PipelineExecutor::completed, this, [this, executor](const ActionSet& finishedSet) {
+        if (m_currentExecutor == executor) m_currentExecutor = nullptr;
+
+        if (finishedSet.completionAction == CA_CopyToClipboard || finishedSet.completionAction == CA_Paste) {
+            onBtnCopyOutputClicked();
+        }
+        if (finishedSet.completionAction == CA_Paste) {
+            QTimer::singleShot(500, []() { sendCtrlV(); });
+        }
+
+        if (finishedSet.autoClose) {
+            hide();
+        } else {
+            ui->btnCancel->setVisible(false);
+            ui->labelStatus->setText(tr("Pipeline Done."));
+            ui->progressBar->setVisible(false);
+            if (finishedSet.startHidden && finishedSet.completionAction == CA_ShowResult) {
+                show();
+                activateWindow();
+            }
+        }
+        closeProgressReporter();
+    });
+
+    executor->start();
 
     if (inputData) delete inputData;
 }
 
 void ClipboardAssistant::onEditActionSet(IClipboardModule*, QString asid) { 
     if (!m_actionSetMap.contains(asid)) return;
-    ActionSetInfo& info = m_actionSetMap[asid];
+    ActionSet& info = m_actionSetMap[asid];
     QDialog dialog(this); dialog.setWindowTitle(tr("Edit Action Set"));
     QVBoxLayout* layout = new QVBoxLayout(&dialog);
     ActionSetSettings* editor = new ActionSetSettings(m_modules, &dialog);
@@ -828,6 +868,7 @@ void ClipboardAssistant::onDeleteActionSet(IClipboardModule*, QString asid) {
             }
         }
         m_actionSetMap.remove(asid); 
+        m_actionSetWidgets.remove(asid);
         saveSettings(); 
         updateActionSetShortcuts();
         updateButtonsState();
@@ -844,7 +885,7 @@ void ClipboardAssistant::onBtnAddActionSetClicked() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() == QDialog::Accepted) {
-         ActionSetInfo info;
+         ActionSet info;
          info.actionSetId = QUuid::createUuid().toString();
          info.name = editor->name();
          info.customShortcut = editor->shortcut();
@@ -893,148 +934,9 @@ void ClipboardAssistant::onBtnImportActionSetClicked() {
         if (!ks.isEmpty()) usedShortcuts.insert(ks, it.value().name);
     }
 
-    auto findModule = [this](const QString& moduleId) -> IClipboardModule* {
-        for (const auto& mi : m_modules) {
-            if (mi.module && mi.module->id() == moduleId) return mi.module;
-        }
-        return nullptr;
-    };
-
-    auto processObj = [&](const QJsonValue& value) {
-        if (!value.isObject()) {
-            reports << tr("Skipped: Action entry is not a JSON object.");
-            return;
-        }
-        const QJsonObject obj = value.toObject();
-        ActionSetInfo info;
-        info.actionSetId = QUuid::createUuid().toString();
-        if (!obj.contains("Name") || !obj["Name"].isString() || obj["Name"].toString().trimmed().isEmpty()) {
-            reports << tr("Skipped: Missing or invalid 'Name' field.");
-            return;
-        }
-        info.name = obj["Name"].toString().trimmed();
-
-        const QString shortcutStr = obj.value("Shortcut").toString();
-        info.customShortcut = QKeySequence(shortcutStr);
-        const QString normalizedShortcut = info.customShortcut.toString(QKeySequence::PortableText);
-        if (!normalizedShortcut.isEmpty()) {
-            if (usedShortcuts.contains(normalizedShortcut)) {
-                reports << tr("Action '%1': Shortcut '%2' duplicates '%3'.").arg(info.name, normalizedShortcut, usedShortcuts.value(normalizedShortcut));
-            } else {
-                usedShortcuts.insert(normalizedShortcut, info.name);
-            }
-        }
-
-        info.isCustomShortcutGlobal = obj.value("IsGlobal").toBool();
-        info.isAutoCopy = obj.value("IsAutoCopy").toBool();
-        info.isCaptureScreen = obj.value("IsCaptureScreen").toBool();
-        info.isCaptureCopy = obj.value("IsCaptureCopy").toBool();
-        info.completionAction = obj.value("CompletionAction").toInt(CA_ShowResult);
-        if (info.completionAction < CA_ShowResult || info.completionAction > CA_Paste) {
-            reports << tr("Action '%1': Invalid 'CompletionAction' (%2), reset to Show Result.").arg(info.name).arg(info.completionAction);
-            info.completionAction = CA_ShowResult;
-        }
-        info.autoClose = obj.value("AutoClose").toBool();
-        info.startHidden = obj.value("StartHidden").toBool();
-        
-        if (!obj.contains("Steps") || !obj["Steps"].isArray()) {
-            reports << tr("Action '%1': Missing or invalid 'Steps' array. Action skipped.").arg(info.name);
-            return;
-        }
-
-        QJsonArray steps = obj["Steps"].toArray();
-        IClipboardModule* prevModule = nullptr;
-        for (int i = 0; i < steps.size(); ++i) {
-            if (!steps[i].isObject()) {
-                reports << tr("Action '%1': Step %2 is not a JSON object. Step skipped.").arg(info.name).arg(i + 1);
-                continue;
-            }
-            QJsonObject sObj = steps[i].toObject();
-            QString moduleId = sObj.value("Module").toString();
-            if (moduleId.isEmpty()) moduleId = sObj.value("Plugin").toString(); // 相容
-            if (moduleId.isEmpty()) {
-                reports << tr("Action '%1': Step %2 is missing 'Module' field. Step skipped.").arg(info.name).arg(i + 1);
-                continue;
-            }
-            
-            IClipboardModule* module = findModule(moduleId);
-            if (!module) {
-                reports << tr("Action '%1': Module '%2' not found. Step skipped.").arg(info.name, moduleId);
-                continue;
-            }
-
-            if (prevModule && (prevModule->supportedOutputs() & module->supportedInputs()) == IClipboardModule::None) {
-                reports << tr("Action '%1': Step %2 ('%3') may be incompatible with previous step ('%4').")
-                               .arg(info.name).arg(i + 1).arg(module->name(), prevModule->name());
-            }
-
-            QVariantMap validatedParams;
-            if (sObj.contains("Params") && !sObj["Params"].isObject()) {
-                reports << tr("Action '%1': Step %2 'Params' is not an object. Using defaults.").arg(info.name).arg(i + 1);
-            } else {
-                const QJsonObject rawParams = sObj.value("Params").toObject();
-                validatedParams = rawParams.toVariantMap();
-                for (const auto& def : module->actionParameterDefinitions()) {
-                    if (!rawParams.contains(def.id)) continue;
-                    const QJsonValue jv = rawParams.value(def.id);
-                    bool validType = true;
-                    switch (def.type) {
-                    case ParameterType::Bool:
-                        validType = jv.isBool();
-                        break;
-                    case ParameterType::Number:
-                        validType = jv.isDouble() && (jv.toDouble() == static_cast<double>(jv.toInt()));
-                        break;
-                    case ParameterType::Decimal:
-                        validType = jv.isDouble();
-                        break;
-                    case ParameterType::Choice:
-                        validType = jv.isString();
-                        if (validType && !def.options.isEmpty() && !def.options.contains(jv.toString())) {
-                            reports << tr("Action '%1': Step %2 param '%3' value '%4' is not in allowed options.")
-                                           .arg(info.name).arg(i + 1).arg(def.id, jv.toString());
-                        }
-                        break;
-                    case ParameterType::String:
-                    case ParameterType::Text:
-                    case ParameterType::Password:
-                    case ParameterType::File:
-                    case ParameterType::Directory:
-                        validType = jv.isString();
-                        break;
-                    }
-                    if (!validType) {
-                        reports << tr("Action '%1': Step %2 param '%3' has invalid type. Reset to default.")
-                                       .arg(info.name).arg(i + 1).arg(def.id);
-                        validatedParams[def.id] = def.defaultValue;
-                    }
-                }
-            }
-            
-            ModuleActionInstance step;
-            step.moduleId = moduleId;
-            step.parameters = validatedParams;
-            info.actions.append(step);
-            prevModule = module;
-        }
-        
-        if (info.actions.isEmpty()) { reports << tr("Action '%1' has no valid steps and was not imported.").arg(info.name); }
-        else { addActionSetWidget(info); }
-    };
-
-    if (doc.isArray()) {
-        QJsonArray arr = doc.array();
-        for (int i = 0; i < arr.size(); ++i) processObj(arr[i]);
-    } else if (doc.isObject()) {
-        QJsonObject root = doc.object();
-        if (root.contains("Actions") && root["Actions"].isArray()) {
-            QJsonArray arr = root["Actions"].toArray();
-            for (int i = 0; i < arr.size(); ++i) processObj(arr[i]);
-        } else {
-            processObj(root);
-        }
-    } else {
-        reports << tr("Skipped: JSON root must be an object or array.");
+    const QList<ActionSet> imported = ActionSetRepository::importFromJson(doc, m_modules, usedShortcuts, reports);
+    for (const ActionSet& info : imported) {
+        addActionSetWidget(info);
     }
     
     saveSettings();
@@ -1060,72 +962,31 @@ void ClipboardAssistant::onBtnExportAllClicked() {
     QString path = QFileDialog::getSaveFileName(this, tr("Export All Action Sets"), "AllActionSets.json", tr("JSON Files (*.json)"));
     if (path.isEmpty()) return;
 
-    QJsonArray array;
-    // Iterate through listActionSets to keep the order
+    QList<ActionSet> orderedSets;
     for (int i = 0; i < ui->listActionSets->count(); ++i) {
         QString asid = ui->listActionSets->item(i)->data(Qt::UserRole).toString();
-        if (!m_actionSetMap.contains(asid)) continue;
-        const ActionSetInfo& info = m_actionSetMap[asid];
-
-        QJsonObject obj;
-        obj["Name"] = info.name;
-        obj["Shortcut"] = info.customShortcut.toString();
-        obj["IsGlobal"] = info.isCustomShortcutGlobal;
-        obj["IsAutoCopy"] = info.isAutoCopy;
-        obj["IsCaptureScreen"] = info.isCaptureScreen;
-        obj["IsCaptureCopy"] = info.isCaptureCopy;
-        obj["CompletionAction"] = info.completionAction;
-        obj["AutoClose"] = info.autoClose;
-        obj["StartHidden"] = info.startHidden;
-
-        QJsonArray steps;
-        for (const auto& step : info.actions) {
-            QJsonObject sObj;
-            sObj["Module"] = step.moduleId;
-            sObj["Params"] = QJsonObject::fromVariantMap(step.parameters);
-            steps.append(sObj);
+        if (m_actionSetMap.contains(asid)) {
+            orderedSets.append(m_actionSetMap.value(asid));
         }
-        obj["Steps"] = steps;
-        array.append(obj);
     }
 
     QFile file(path);
     if (file.open(QIODevice::WriteOnly)) {
-        file.write(QJsonDocument(array).toJson());
+        file.write(QJsonDocument(ActionSetRepository::toJsonArray(orderedSets)).toJson());
         QMessageBox::information(this, tr("Export All"), tr("All Action Sets exported successfully."));
     }
 }
 
 void ClipboardAssistant::onExportActionSet(const QString& asid) {
     if (!m_actionSetMap.contains(asid)) return;
-    const ActionSetInfo& info = m_actionSetMap[asid];
+    const ActionSet& info = m_actionSetMap[asid];
     
     QString path = QFileDialog::getSaveFileName(this, tr("Export Action Set"), info.name + ".json", tr("JSON Files (*.json)"));
     if (path.isEmpty()) return;
     
-    QJsonObject obj;
-    obj["Name"] = info.name;
-    obj["Shortcut"] = info.customShortcut.toString();
-    obj["IsGlobal"] = info.isCustomShortcutGlobal;
-    obj["IsAutoCopy"] = info.isAutoCopy;
-    obj["IsCaptureScreen"] = info.isCaptureScreen;
-    obj["IsCaptureCopy"] = info.isCaptureCopy;
-    obj["CompletionAction"] = info.completionAction;
-    obj["AutoClose"] = info.autoClose;
-    obj["StartHidden"] = info.startHidden;
-    
-    QJsonArray steps;
-    for (const auto& step : info.actions) {
-        QJsonObject sObj;
-        sObj["Module"] = step.moduleId;
-        sObj["Params"] = QJsonObject::fromVariantMap(step.parameters);
-        steps.append(sObj);
-    }
-    obj["Steps"] = steps;
-    
     QFile file(path);
     if (file.open(QIODevice::WriteOnly)) {
-        file.write(QJsonDocument(obj).toJson());
+        file.write(QJsonDocument(ActionSetRepository::toJson(info)).toJson());
         QMessageBox::information(this, tr("Export"), tr("Action Set exported successfully."));
     }
 }
@@ -1139,20 +1000,15 @@ void ClipboardAssistant::onBtnCopyOutputClicked() {
 void ClipboardAssistant::onBtnPasteClicked() { onBtnCopyOutputClicked(); hide(); QTimer::singleShot(500, []() { sendCtrlV(); }); }
 void ClipboardAssistant::onBtnSettingsClicked() { Setting dlg(m_modules, this); if (dlg.exec() == QDialog::Accepted) { loadModules(); reloadActionSets(); } }
 void ClipboardAssistant::onBtnCancelClicked() { 
-    if (m_activeModule) {
-        m_activeModule->abort();
-        m_activeModule = nullptr;
+    if (m_currentExecutor) {
+        m_currentExecutor->stop();
+        m_currentExecutor = nullptr;
+    } else {
+        ui->btnCancel->setVisible(false);
+        ui->labelStatus->setText(tr("Cancelled."));
+        ui->progressBar->setVisible(false);
+        closeProgressReporter();
     }
-    if (m_currentExecutor) m_currentExecutor->stop();
-    if (m_activeModule) { 
-        m_activeModule->abort(); 
-        ui->btnCancel->setVisible(false); 
-        ui->labelStatus->setText(tr("Cancelled.")); 
-        ui->progressBar->setVisible(false); 
-        ui->textOutput->append(tr("\n[Cancelled]")); 
-        m_activeModule = nullptr; 
-    } 
-    closeProgressReporter();
 }
 
 void ClipboardAssistant::showProgressDialog() {
@@ -1208,13 +1064,13 @@ bool ClipboardAssistant::registerGlobalHotkey() {
     for (int i = 0; i < ui->listActionSets->count(); ++i) {
         QString uid = ui->listActionSets->item(i)->data(Qt::UserRole).toString();
         if (!m_actionSetMap.contains(uid)) continue;
-        ActionSetInfo& info = m_actionSetMap[uid];
+        ActionSet& info = m_actionSetMap[uid];
         if (!info.customShortcut.isEmpty() && info.isCustomShortcutGlobal) {
             int id = m_nextHotkeyId++; 
             if (!registerActionSetHotkey(id, info.customShortcut)) {
                 failedHotkeys << tr("Action '%1': %2").arg(info.name, info.customShortcut.toString());
             }
-            m_hotkeyMap.insert(id, info);
+            m_hotkeyMap.insert(id, uid);
         }
     }
 
@@ -1289,7 +1145,6 @@ void ClipboardAssistant::handleModuleError(const QString& m) {
     ui->btnCancel->setVisible(false); 
     ui->labelStatus->setText(m.isEmpty() ? tr("Cancelled.") : tr("Error.")); 
     ui->progressBar->setVisible(false); 
-    m_activeModule = nullptr; 
     closeProgressReporter();
     if (!m.isEmpty()) QMessageBox::critical(this, tr("Error"), m); 
 }

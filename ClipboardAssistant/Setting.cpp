@@ -114,7 +114,9 @@ Setting::Setting(const QList<ModuleInfo>& modules, QWidget *parent)
         layout->addWidget(title);
 
         // Source Info
-        QString sourceText = info.isInternal ? tr("<i>Built-in Module</i>") : tr("<i>External Module: %1</i>").arg(info.filePath);
+        QString sourceText = !info.sourceDescription.isEmpty()
+            ? info.sourceDescription
+            : (info.hostOwnsModule() ? tr("<i>Built-in Module</i>") : tr("<i>External Module: %1</i>").arg(info.filePath));
         sourceText += QString("<br />ID: %1").arg(module->id());
         QLabel* sourceLabel = new QLabel(sourceText);
         sourceLabel->setStyleSheet("color: gray;");
