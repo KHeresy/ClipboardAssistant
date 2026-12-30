@@ -1,21 +1,8 @@
 #include "ActionSetSettings.h"
+#include "ParameterFormWidget.h"
 #include "ui_ActionSetSettings.h"
-#include <QLineEdit>
-#include <QTextEdit>
-#include <QCheckBox>
-#include <QComboBox>
-#include <QSpinBox>
-#include <QDoubleSpinBox>
-#include <QLabel>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QFormLayout>
-#include <QFileDialog>
-#include <QDir>
-#include <QPushButton>
 #include <QMenu>
-#include <QScrollArea>
-#include <QToolButton>
+#include <QVBoxLayout>
 
 ActionSetSettings::ActionSetSettings(const QList<ModuleInfo>& modules, QWidget *parent) :
     QWidget(parent),
@@ -91,6 +78,58 @@ void ActionSetSettings::setActions(const QList<ModuleActionInstance>& actions) {
 QList<ModuleActionInstance> ActionSetSettings::getActions() const {
     const_cast<ActionSetSettings*>(this)->saveCurrentParams();
     return m_actions;
+}
+
+bool ActionSetSettings::validate(QString* errorMessage) const
+{
+    const_cast<ActionSetSettings*>(this)->saveCurrentParams();
+
+    if (name().trimmed().isEmpty()) {
+        if (errorMessage) *errorMessage = tr("Action set name cannot be empty.");
+        return false;
+    }
+
+    if (m_actions.isEmpty()) {
+        if (errorMessage) *errorMessage = tr("Please add at least one step to this action set.");
+        return false;
+    }
+
+    auto findModule = [this](const QString& moduleId) -> IClipboardModule* {
+        for (const auto& info : m_modules) {
+            if (!info.module) continue;
+            const QString id = !info.moduleId.isEmpty() ? info.moduleId : info.module->id();
+            if (id == moduleId) return info.module;
+        }
+        return nullptr;
+    };
+
+    IClipboardModule* prevModule = nullptr;
+    for (int i = 0; i < m_actions.size(); ++i) {
+        const auto& step = m_actions[i];
+        IClipboardModule* module = findModule(step.moduleId);
+        if (!module) {
+            if (errorMessage) {
+                *errorMessage = tr("Step %1 references an unavailable module: %2")
+                                    .arg(i + 1)
+                                    .arg(step.moduleId);
+            }
+            return false;
+        }
+
+        if (prevModule && (prevModule->supportedOutputs() & module->supportedInputs()) == IClipboardModule::None) {
+            if (errorMessage) {
+                *errorMessage = tr("Step %1 (%2) is incompatible with the output of step %3 (%4).")
+                                    .arg(i + 1)
+                                    .arg(module->name())
+                                    .arg(i)
+                                    .arg(prevModule->name());
+            }
+            return false;
+        }
+        prevModule = module;
+    }
+
+    return true;
 }
 
 void ActionSetSettings::updateActionList() {
@@ -179,118 +218,36 @@ void ActionSetSettings::onActionSelected(int row) {
 }
 
 void ActionSetSettings::saveCurrentParams() {
-    if (m_lastRow < 0 || m_lastRow >= m_actions.size()) return;
-    QVariantMap values;
-    for (const auto& def : m_currentDefs) {
-        QWidget* widget = m_paramWidgets.value(def.id);
-        if (!widget) continue;
-        QVariant val;
-        switch (def.type) {
-            case ParameterType::String: case ParameterType::Password: val = qobject_cast<QLineEdit*>(widget)->text(); break;
-            case ParameterType::Text: val = qobject_cast<QTextEdit*>(widget)->toPlainText(); break;
-            case ParameterType::Bool: val = qobject_cast<QCheckBox*>(widget)->isChecked(); break;
-            case ParameterType::Choice: val = qobject_cast<QComboBox*>(widget)->currentText(); break;
-            case ParameterType::Number: val = qobject_cast<QSpinBox*>(widget)->value(); break;
-            case ParameterType::Decimal: val = qobject_cast<QDoubleSpinBox*>(widget)->value(); break;
-            case ParameterType::File: case ParameterType::Directory: 
-                if (QLineEdit* le = widget->findChild<QLineEdit*>("PathEdit")) val = le->text(); 
-                break;
-        }
-        values.insert(def.id, val);
-    }
-    m_actions[m_lastRow].parameters = values;
+    if (m_lastRow < 0 || m_lastRow >= m_actions.size() || !m_paramForm) return;
+    m_actions[m_lastRow].parameters = m_paramForm->values();
 }
 
 void ActionSetSettings::loadParamsForAction(int row) {
     m_lastRow = row;
-    m_paramWidgets.clear();
-    m_currentDefs.clear();
-    
-    // 清除 ScrollArea 的內容
+    m_paramForm = nullptr;
+
     QWidget* oldWidget = ui->scrollArea->takeWidget();
     if (oldWidget) oldWidget->deleteLater();
 
     if (row < 0 || row >= m_actions.size()) return;
-    
+
     ModuleActionInstance& action = m_actions[row];
     IClipboardModule* module = nullptr;
     for (const auto& info : m_modules) {
         if (!info.module) continue;
-        if (info.module->id() == action.moduleId) { module = info.module; break; }
+        const QString id = !info.moduleId.isEmpty() ? info.moduleId : info.module->id();
+        if (id == action.moduleId) {
+            module = info.module;
+            break;
+        }
     }
     if (!module) return;
 
     QWidget* container = new QWidget();
     QVBoxLayout* mainVBox = new QVBoxLayout(container);
-    QFormLayout* form = new QFormLayout();
-    QFormLayout* advancedForm = new QFormLayout();
-    bool hasAdvanced = false;
-    
-    m_currentDefs = module->actionParameterDefinitions();
-    for (const auto& def : m_currentDefs) {
-        QWidget* widget = nullptr;
-        QVariant val = action.parameters.value(def.id, def.defaultValue);
-        switch (def.type) {
-            case ParameterType::String: { QLineEdit* e = new QLineEdit(container); e->setText(val.toString()); widget = e; break; }
-            case ParameterType::Password: { QLineEdit* e = new QLineEdit(container); e->setEchoMode(QLineEdit::Password); e->setText(val.toString()); widget = e; break; }
-            case ParameterType::Text: { QTextEdit* e = new QTextEdit(container); e->setPlainText(val.toString()); e->setMaximumHeight(80); widget = e; break; }
-            case ParameterType::Bool: { QCheckBox* c = new QCheckBox(container); c->setChecked(val.toBool()); widget = c; break; }
-            case ParameterType::Choice: { QComboBox* c = new QComboBox(container); c->addItems(def.options); c->setCurrentText(val.toString()); widget = c; break; }
-            case ParameterType::Number: {
-                QSpinBox* s = new QSpinBox(container);
-                s->setRange(def.minimumValue.isValid() ? def.minimumValue.toInt() : -999999, def.maximumValue.isValid() ? def.maximumValue.toInt() : 999999);
-                s->setSingleStep(def.stepValue.isValid() ? qMax(1, def.stepValue.toInt()) : 1);
-                s->setValue(val.toInt());
-                widget = s;
-                break;
-            }
-            case ParameterType::Decimal: {
-                QDoubleSpinBox* s = new QDoubleSpinBox(container);
-                s->setRange(def.minimumValue.isValid() ? def.minimumValue.toDouble() : -999999.0, def.maximumValue.isValid() ? def.maximumValue.toDouble() : 999999.0);
-                s->setDecimals(def.decimals);
-                s->setSingleStep(def.stepValue.isValid() ? def.stepValue.toDouble() : 0.1);
-                s->setValue(val.toDouble());
-                widget = s;
-                break;
-            }
-            case ParameterType::File: case ParameterType::Directory: {
-                QWidget* c = new QWidget(container); QHBoxLayout* h = new QHBoxLayout(c); h->setContentsMargins(0,0,0,0);
-                QLineEdit* e = new QLineEdit(c); e->setText(val.toString()); e->setObjectName("PathEdit");
-                QPushButton* b = new QPushButton("...", c); b->setFixedWidth(30); h->addWidget(e); h->addWidget(b);
-                connect(b, &QPushButton::clicked, [this, e, def]() {
-                    QString p = (def.type == ParameterType::File) ? QFileDialog::getOpenFileName(this, tr("Select File"), e->text()) : QFileDialog::getExistingDirectory(this, tr("Select Directory"), e->text());
-                    if (!p.isEmpty()) e->setText(QDir::toNativeSeparators(p));
-                });
-                widget = c; break;
-            }
-        }
-        if (widget) { 
-            widget->setToolTip(def.description);
-            if (def.advanced) {
-                advancedForm->addRow(tr("%1:").arg(def.name), widget);
-                hasAdvanced = true;
-            } else {
-                form->addRow(tr("%1:").arg(def.name), widget);
-            }
-            m_paramWidgets.insert(def.id, widget); 
-        }
-    }
-    mainVBox->addLayout(form);
-    if (hasAdvanced) {
-        QToolButton* toggle = new QToolButton(container);
-        toggle->setText(tr("Advanced Settings"));
-        toggle->setCheckable(true);
-        toggle->setChecked(false);
-        toggle->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        QWidget* advancedWidget = new QWidget(container);
-        advancedWidget->setVisible(false);
-        QVBoxLayout* advancedLayout = new QVBoxLayout(advancedWidget);
-        advancedLayout->setContentsMargins(0, 0, 0, 0);
-        advancedLayout->addLayout(advancedForm);
-        connect(toggle, &QToolButton::toggled, advancedWidget, &QWidget::setVisible);
-        mainVBox->addWidget(toggle);
-        mainVBox->addWidget(advancedWidget);
-    }
+    m_paramForm = new ParameterFormWidget(container);
+    m_paramForm->setParameters(module->actionParameterDefinitions(), action.parameters);
+    mainVBox->addWidget(m_paramForm);
     mainVBox->addStretch();
     ui->scrollArea->setWidget(container);
 }

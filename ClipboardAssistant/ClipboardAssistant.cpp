@@ -842,10 +842,17 @@ void ClipboardAssistant::onEditActionSet(IClipboardModule*, QString asid) {
     layout->addWidget(editor);
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
+        QString err;
+        if (!editor->validate(&err)) {
+            QMessageBox::warning(&dialog, tr("Validation Error"), err);
+            return;
+        }
+        dialog.accept();
+    });
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() == QDialog::Accepted) {
-        info.name = editor->name();
+        info.name = editor->name().trimmed();
         info.customShortcut = editor->shortcut();
         info.isCustomShortcutGlobal = editor->isGlobal();
         info.isAutoCopy = editor->isAutoCopy();
@@ -882,12 +889,19 @@ void ClipboardAssistant::onBtnAddActionSetClicked() {
     layout->addWidget(editor);
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
+        QString err;
+        if (!editor->validate(&err)) {
+            QMessageBox::warning(&dialog, tr("Validation Error"), err);
+            return;
+        }
+        dialog.accept();
+    });
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() == QDialog::Accepted) {
          ActionSet info;
          info.actionSetId = QUuid::createUuid().toString();
-         info.name = editor->name();
+         info.name = editor->name().trimmed();
          info.customShortcut = editor->shortcut();
          info.isCustomShortcutGlobal = editor->isGlobal();
          info.isAutoCopy = editor->isAutoCopy();

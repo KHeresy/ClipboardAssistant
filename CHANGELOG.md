@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Centralized version management in `Common/Version.h` for the main application, built-in modules, and bundled official plugins (`IClipboardModule::version()` remains available for future standalone or third-party plugins).
 - Set `QCoreApplication::applicationVersion` in `main.cpp` and linked `ClipboardAssistant.rc` to `Common/Version.h`.
 - Bumped version to `0.3.1`.
+- Normalized Scoop-installed auto-start executable paths to use the `current` junction when available.
+- Decoupled `PipelineExecutor` from main window UI via Qt signals, clarified mixed MIME data handoff rules, and centralized progress/cancel/completion handling.
+- Extracted pure `ActionSet` data model and `ActionSetRepository` for unified `QSettings` and JSON serialization/validation.
+- Enhanced `ModuleInfo` with cached metadata (`moduleId`, `displayName`, `version`, `sourceDescription`) and explicit `ModuleOwnership`.
+- Extracted shared `ParameterFormWidget` (including `File` and `Directory` support in `Setting`), separated `Setting` general settings persistence, and added pre-save step compatibility validation in `ActionSetSettings`.
 
 ### Fixed
 - Fixed streaming output accumulation in `PipelineExecutor::onTextData()` so multi-step pipelines receive chunks emitted with `isFinal == false`.

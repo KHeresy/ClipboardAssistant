@@ -47,6 +47,7 @@ public:
 
     void setActions(const QList<ModuleActionInstance>& actions);
     QList<ModuleActionInstance> getActions() const;
+    bool validate(QString* errorMessage = nullptr) const;
 
 private slots:
     void onAddAction();
@@ -60,22 +61,11 @@ private:
     void saveCurrentParams();
     void loadParamsForAction(int row);
 
-        Ui::ActionSetSettings *ui;
-
-        QList<ModuleInfo> m_modules;
-
-        QList<ModuleActionInstance> m_actions;
-
-        
-
-        class QScrollArea* m_scrollArea = nullptr;
-
-        QMap<QString, QWidget*> m_paramWidgets;
-
-        QList<ParameterDefinition> m_currentDefs;
-
-        int m_lastRow = -1;
-
-    };
+    Ui::ActionSetSettings *ui;
+    QList<ModuleInfo> m_modules;
+    QList<ModuleActionInstance> m_actions;
+    class ParameterFormWidget* m_paramForm = nullptr;
+    int m_lastRow = -1;
+};
 
     

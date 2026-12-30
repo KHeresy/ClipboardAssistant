@@ -2,6 +2,79 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_TW">
 <context>
+    <name>ActionSetRepository</name>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="135"/>
+        <source>Skipped: Action entry is not a JSON object.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="141"/>
+        <source>Skipped: Missing or invalid &apos;Name&apos; field.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="154"/>
+        <source>Action &apos;%1&apos;: Shortcut &apos;%2&apos; duplicates &apos;%3&apos;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="167"/>
+        <source>Action &apos;%1&apos;: Invalid &apos;CompletionAction&apos; (%2), reset to Show Result.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="175"/>
+        <source>Action &apos;%1&apos;: Missing or invalid &apos;Steps&apos; array. Action skipped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="184"/>
+        <source>Action &apos;%1&apos;: Step %2 is not a JSON object. Step skipped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="194"/>
+        <source>Action &apos;%1&apos;: Step %2 is missing &apos;Module&apos; field. Step skipped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="201"/>
+        <source>Action &apos;%1&apos;: Module &apos;%2&apos; not found. Step skipped.</source>
+        <translation type="unfinished">動作 &apos;%1&apos;：找不到模組 &apos;%2&apos;。已略過此步驟。</translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="207"/>
+        <source>Action &apos;%1&apos;: Step %2 (&apos;%3&apos;) may be incompatible with previous step (&apos;%4&apos;).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="213"/>
+        <source>Action &apos;%1&apos;: Step %2 &apos;Params&apos; is not an object. Using defaults.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="235"/>
+        <source>Action &apos;%1&apos;: Step %2 param &apos;%3&apos; value &apos;%4&apos; is not in allowed options.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="248"/>
+        <source>Action &apos;%1&apos;: Step %2 param &apos;%3&apos; has invalid type. Reset to default.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="263"/>
+        <source>Action &apos;%1&apos; has no valid steps and was not imported.</source>
+        <translation type="unfinished">動作 &apos;%1&apos; 沒有有效的步驟，未被匯入。</translation>
+    </message>
+    <message>
+        <location filename="../ActionSetRepository.cpp" line="286"/>
+        <source>Skipped: JSON root must be an object or array.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ActionSetSettings</name>
     <message>
         <location filename="../ActionSetSettings.ui" line="20"/>
@@ -104,182 +177,188 @@
         <translation>步驟配置</translation>
     </message>
     <message>
+        <location filename="../ActionSetSettings.cpp" line="88"/>
+        <source>Action set name cannot be empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetSettings.cpp" line="93"/>
+        <source>Please add at least one step to this action set.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetSettings.cpp" line="112"/>
+        <source>Step %1 references an unavailable module: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../ActionSetSettings.cpp" line="121"/>
+        <source>Step %1 (%2) is incompatible with the output of step %3 (%4).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ActionSetSettings.cpp" line="160"/>
         <source>New %1 Action</source>
         <translation>新增 %1 動作</translation>
     </message>
     <message>
-        <location filename="../ActionSetSettings.cpp" line="261"/>
         <source>Select File</source>
-        <translation>選取檔案</translation>
+        <translation type="vanished">選取檔案</translation>
     </message>
     <message>
-        <location filename="../ActionSetSettings.cpp" line="261"/>
         <source>Select Directory</source>
-        <translation>選取目錄</translation>
+        <translation type="vanished">選取目錄</translation>
     </message>
     <message>
-        <location filename="../ActionSetSettings.cpp" line="270"/>
-        <location filename="../ActionSetSettings.cpp" line="273"/>
         <source>%1:</source>
-        <translation>%1:</translation>
+        <translation type="vanished">%1:</translation>
     </message>
     <message>
-        <location filename="../ActionSetSettings.cpp" line="281"/>
         <source>Advanced Settings</source>
-        <translation>進階設定</translation>
+        <translation type="vanished">進階設定</translation>
     </message>
 </context>
 <context>
     <name>ClipboardAssistant</name>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="449"/>
+        <location filename="../ClipboardAssistant.cpp" line="428"/>
         <source>[Invalid Image]</source>
         <translation>[無效圖片]</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="452"/>
+        <location filename="../ClipboardAssistant.cpp" line="431"/>
         <source>[Unknown]</source>
         <translation>[未知內容]</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="723"/>
+        <location filename="../ClipboardAssistant.cpp" line="716"/>
         <source>Edit</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="726"/>
-        <location filename="../ClipboardAssistant.cpp" line="1129"/>
+        <location filename="../ClipboardAssistant.cpp" line="719"/>
+        <location filename="../ClipboardAssistant.cpp" line="1004"/>
         <source>Export</source>
         <translation>匯出</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="729"/>
+        <location filename="../ClipboardAssistant.cpp" line="722"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="759"/>
+        <location filename="../ClipboardAssistant.cpp" line="752"/>
         <source>Capture cancelled or failed.</source>
         <translation>螢幕截取已取消或失敗。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="743"/>
+        <location filename="../ClipboardAssistant.cpp" line="736"/>
         <source>No actions in this set.</source>
         <translation>此動作集中沒有動作。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="789"/>
+        <location filename="../ClipboardAssistant.cpp" line="829"/>
         <source>Edit Action Set</source>
         <translation>編輯動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="869"/>
+        <location filename="../ClipboardAssistant.cpp" line="924"/>
         <source>Failed to open file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="876"/>
+        <location filename="../ClipboardAssistant.cpp" line="931"/>
         <source>Invalid JSON format: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="885"/>
+        <location filename="../ClipboardAssistant.cpp" line="940"/>
         <source>Main Window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="889"/>
+        <location filename="../ClipboardAssistant.cpp" line="944"/>
         <source>Screen Capture</source>
         <translation type="unfinished">螢幕截取</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="905"/>
-        <source>Skipped: Action entry is not a JSON object.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="912"/>
-        <source>Skipped: Missing or invalid &apos;Name&apos; field.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="922"/>
-        <source>Action &apos;%1&apos;: Shortcut &apos;%2&apos; duplicates &apos;%3&apos;.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="934"/>
-        <source>Action &apos;%1&apos;: Invalid &apos;CompletionAction&apos; (%2), reset to Show Result.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="941"/>
-        <source>Action &apos;%1&apos;: Missing or invalid &apos;Steps&apos; array. Action skipped.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="949"/>
-        <source>Action &apos;%1&apos;: Step %2 is not a JSON object. Step skipped.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="956"/>
-        <source>Action &apos;%1&apos;: Step %2 is missing &apos;Module&apos; field. Step skipped.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="1161"/>
-        <location filename="../ClipboardAssistant.cpp" line="1178"/>
+        <location filename="../ClipboardAssistant.cpp" line="1031"/>
+        <location filename="../ClipboardAssistant.cpp" line="1048"/>
         <source>Clipboard Assistant</source>
         <translation>剪貼簿小幫手</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1180"/>
+        <location filename="../ClipboardAssistant.cpp" line="1050"/>
         <source>Show</source>
         <translation>顯示</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="823"/>
+        <location filename="../ClipboardAssistant.cpp" line="870"/>
         <source>Delete pipeline?</source>
         <translation>確定要刪除此流程嗎？</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="572"/>
+        <location filename="../ClipboardAssistant.cpp" line="537"/>
+        <source>Built-in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ClipboardAssistant.cpp" line="538"/>
+        <source>&lt;i&gt;Built-in Module&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;內建模組&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <location filename="../ClipboardAssistant.cpp" line="566"/>
+        <source>&lt;i&gt;External Module: %1&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;外部模組：%1&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <location filename="../ClipboardAssistant.cpp" line="575"/>
         <source>API version mismatch. Host expects %1, plugin reports %2.</source>
         <translation>API 版本不符合。需要 %1，但是外掛回報 %2。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="573"/>
+        <location filename="../ClipboardAssistant.cpp" line="576"/>
         <source>Plugin does not implement the required IClipboardModule interface.</source>
         <translation>外掛沒有實作需要的 IClipboardModule 介面</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="823"/>
+        <location filename="../ClipboardAssistant.cpp" line="811"/>
+        <source>Pipeline Done.</source>
+        <translation type="unfinished">流程執行完畢。</translation>
+    </message>
+    <message>
+        <location filename="../ClipboardAssistant.cpp" line="848"/>
+        <location filename="../ClipboardAssistant.cpp" line="895"/>
+        <source>Validation Error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ClipboardAssistant.cpp" line="870"/>
         <source>Confirm</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="838"/>
+        <location filename="../ClipboardAssistant.cpp" line="886"/>
         <source>Add Action Set</source>
         <translation>新增動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="865"/>
+        <location filename="../ClipboardAssistant.cpp" line="920"/>
         <source>Import Action Set</source>
         <translation>匯入動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="865"/>
-        <location filename="../ClipboardAssistant.cpp" line="1060"/>
-        <location filename="../ClipboardAssistant.cpp" line="1103"/>
+        <location filename="../ClipboardAssistant.cpp" line="920"/>
+        <location filename="../ClipboardAssistant.cpp" line="976"/>
+        <location filename="../ClipboardAssistant.cpp" line="998"/>
         <source>JSON Files (*.json)</source>
         <translation>JSON 檔案 (*.json)</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="869"/>
-        <location filename="../ClipboardAssistant.cpp" line="876"/>
-        <location filename="../ClipboardAssistant.cpp" line="1294"/>
+        <location filename="../ClipboardAssistant.cpp" line="924"/>
+        <location filename="../ClipboardAssistant.cpp" line="931"/>
+        <location filename="../ClipboardAssistant.cpp" line="1163"/>
         <source>Error</source>
         <translation>錯誤</translation>
     </message>
@@ -292,120 +371,94 @@
         <translation type="vanished">已略過：缺少 &apos;Name&apos; 欄位。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="962"/>
         <source>Action &apos;%1&apos;: Module &apos;%2&apos; not found. Step skipped.</source>
-        <translation>動作 &apos;%1&apos;：找不到模組 &apos;%2&apos;。已略過此步驟。</translation>
+        <translation type="vanished">動作 &apos;%1&apos;：找不到模組 &apos;%2&apos;。已略過此步驟。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="967"/>
-        <source>Action &apos;%1&apos;: Step %2 (&apos;%3&apos;) may be incompatible with previous step (&apos;%4&apos;).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="973"/>
-        <source>Action &apos;%1&apos;: Step %2 &apos;Params&apos; is not an object. Using defaults.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="994"/>
-        <source>Action &apos;%1&apos;: Step %2 param &apos;%3&apos; value &apos;%4&apos; is not in allowed options.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="1007"/>
-        <source>Action &apos;%1&apos;: Step %2 param &apos;%3&apos; has invalid type. Reset to default.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="1021"/>
         <source>Action &apos;%1&apos; has no valid steps and was not imported.</source>
-        <translation>動作 &apos;%1&apos; 沒有有效的步驟，未被匯入。</translation>
+        <translation type="vanished">動作 &apos;%1&apos; 沒有有效的步驟，未被匯入。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1037"/>
-        <source>Skipped: JSON root must be an object or array.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ClipboardAssistant.cpp" line="1045"/>
+        <location filename="../ClipboardAssistant.cpp" line="961"/>
         <source>Import Report</source>
         <translation>匯入回報</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1047"/>
+        <location filename="../ClipboardAssistant.cpp" line="963"/>
         <source>Issues found during import:</source>
         <translation>匯入時發現以下問題：</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1053"/>
+        <location filename="../ClipboardAssistant.cpp" line="969"/>
         <source>Success</source>
         <translation>成功</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1053"/>
+        <location filename="../ClipboardAssistant.cpp" line="969"/>
         <source>Import completed successfully.</source>
         <translation>匯入成功完成。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1060"/>
+        <location filename="../ClipboardAssistant.cpp" line="976"/>
         <source>Export All Action Sets</source>
         <translation>匯出所有動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1095"/>
+        <location filename="../ClipboardAssistant.cpp" line="990"/>
         <source>Export All</source>
         <translation>全部匯出</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1095"/>
+        <location filename="../ClipboardAssistant.cpp" line="990"/>
         <source>All Action Sets exported successfully.</source>
         <translation>所有動作集已成功匯出。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1103"/>
+        <location filename="../ClipboardAssistant.cpp" line="998"/>
         <source>Export Action Set</source>
         <translation>匯出動作集</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1129"/>
+        <location filename="../ClipboardAssistant.cpp" line="1004"/>
         <source>Action Set exported successfully.</source>
         <translation>動作集已成功匯出。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1150"/>
-        <location filename="../ClipboardAssistant.cpp" line="1290"/>
+        <location filename="../ClipboardAssistant.cpp" line="792"/>
+        <location filename="../ClipboardAssistant.cpp" line="1022"/>
+        <location filename="../ClipboardAssistant.cpp" line="1160"/>
         <source>Cancelled.</source>
         <translation>已取消。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1152"/>
+        <location filename="../ClipboardAssistant.cpp" line="794"/>
         <source>
 [Cancelled]</source>
         <translation>
 [已取消]</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1160"/>
+        <location filename="../ClipboardAssistant.cpp" line="1030"/>
         <source>Processing...</source>
         <translation>處理中…</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1160"/>
+        <location filename="../ClipboardAssistant.cpp" line="1030"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1181"/>
+        <location filename="../ClipboardAssistant.cpp" line="1051"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1183"/>
+        <location filename="../ClipboardAssistant.cpp" line="1053"/>
         <source>Quit</source>
         <translation>結束</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1290"/>
+        <location filename="../ClipboardAssistant.cpp" line="1160"/>
         <source>Error.</source>
         <translation>錯誤。</translation>
     </message>
@@ -414,17 +467,17 @@
         <translation type="vanished">找不到「螢幕截圖」模組。</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1196"/>
+        <location filename="../ClipboardAssistant.cpp" line="1066"/>
         <source>Main Window: %1</source>
         <translation>主視窗：%1</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1203"/>
+        <location filename="../ClipboardAssistant.cpp" line="1073"/>
         <source>Screen Capture: %1</source>
         <translation>螢幕截圖：%1</translation>
     </message>
     <message>
-        <location filename="../ClipboardAssistant.cpp" line="1215"/>
+        <location filename="../ClipboardAssistant.cpp" line="1085"/>
         <source>Action &apos;%1&apos;: %2</source>
         <translation>動作 &apos;%1&apos;：%2</translation>
     </message>
@@ -622,14 +675,37 @@ Error:
     </message>
 </context>
 <context>
-    <name>PipelineExecutor</name>
+    <name>ParameterFormWidget</name>
     <message>
-        <location filename="../PipelineExecutor.cpp" line="108"/>
-        <source>Pipeline Done.</source>
-        <translation>流程執行完畢。</translation>
+        <location filename="../ParameterFormWidget.cpp" line="128"/>
+        <source>Select File</source>
+        <translation type="unfinished">選取檔案</translation>
     </message>
     <message>
-        <location filename="../PipelineExecutor.cpp" line="137"/>
+        <location filename="../ParameterFormWidget.cpp" line="129"/>
+        <source>Select Directory</source>
+        <translation type="unfinished">選取目錄</translation>
+    </message>
+    <message>
+        <location filename="../ParameterFormWidget.cpp" line="142"/>
+        <location filename="../ParameterFormWidget.cpp" line="145"/>
+        <source>%1:</source>
+        <translation type="unfinished">%1:</translation>
+    </message>
+    <message>
+        <location filename="../ParameterFormWidget.cpp" line="154"/>
+        <source>Advanced Settings</source>
+        <translation type="unfinished">進階設定</translation>
+    </message>
+</context>
+<context>
+    <name>PipelineExecutor</name>
+    <message>
+        <source>Pipeline Done.</source>
+        <translation type="vanished">流程執行完畢。</translation>
+    </message>
+    <message>
+        <location filename="../PipelineExecutor.cpp" line="123"/>
         <source>Module not found: </source>
         <translation>找不到模組：</translation>
     </message>
@@ -734,125 +810,122 @@ Error:
 <context>
     <name>Setting</name>
     <message>
-        <location filename="../Setting.cpp" line="54"/>
+        <location filename="../Setting.cpp" line="251"/>
         <source>System Default</source>
         <translation>系統預設</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="55"/>
+        <location filename="../Setting.cpp" line="252"/>
         <source>English</source>
         <translation>英文 (English)</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="290"/>
+        <location filename="../Setting.cpp" line="206"/>
         <source>N/A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="291"/>
+        <location filename="../Setting.cpp" line="207"/>
         <source>Module: %1
 Reason: %2
 API Version: expected %3, reported %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="293"/>
+        <location filename="../Setting.cpp" line="209"/>
         <source>Unknown error</source>
         <translation>未知的錯誤</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="84"/>
+        <location filename="../Setting.cpp" line="63"/>
         <source>ID: %1</source>
         <translation>ID: %1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="94"/>
+        <location filename="../Setting.cpp" line="75"/>
         <source>&lt;i&gt;Built-in Module&lt;/i&gt;</source>
         <translation>&lt;i&gt;內建模組&lt;/i&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="94"/>
+        <location filename="../Setting.cpp" line="75"/>
         <source>&lt;i&gt;External Module: %1&lt;/i&gt;</source>
         <translation>&lt;i&gt;外部模組：%1&lt;/i&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="105"/>
+        <location filename="../Setting.cpp" line="86"/>
         <source>Text</source>
         <translation>文字</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="106"/>
+        <location filename="../Setting.cpp" line="87"/>
         <source>Image</source>
         <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="107"/>
+        <location filename="../Setting.cpp" line="88"/>
         <source>RTF</source>
         <translation>富文字 (RTF)</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="108"/>
+        <location filename="../Setting.cpp" line="89"/>
         <source>File</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="109"/>
+        <location filename="../Setting.cpp" line="90"/>
         <source>None</source>
         <translation>無</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="112"/>
+        <location filename="../Setting.cpp" line="93"/>
         <source>&lt;b&gt;Module Capabilities:&lt;/b&gt;</source>
         <translation>&lt;b&gt;模組能力：&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="115"/>
+        <location filename="../Setting.cpp" line="96"/>
         <source> - Inputs: %1</source>
         <translation> - 輸入：%1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="116"/>
+        <location filename="../Setting.cpp" line="97"/>
         <source> - Outputs: %1</source>
         <translation> - 輸出：%1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="117"/>
+        <location filename="../Setting.cpp" line="98"/>
         <source> - Streaming: %1</source>
         <translation> - 串流支援：%1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="117"/>
+        <location filename="../Setting.cpp" line="98"/>
         <source>Yes</source>
         <translation>是</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="117"/>
+        <location filename="../Setting.cpp" line="98"/>
         <source>No</source>
         <translation>否</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="125"/>
+        <location filename="../Setting.cpp" line="105"/>
         <source>&lt;b&gt;Module Configuration:&lt;/b&gt;</source>
         <translation>&lt;b&gt;模組配置：&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="178"/>
-        <location filename="../Setting.cpp" line="181"/>
         <source>%1:</source>
-        <translation>%1:</translation>
+        <translation type="vanished">%1:</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="190"/>
         <source>Advanced Settings</source>
-        <translation>進階設定</translation>
+        <translation type="vanished">進階設定</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="207"/>
+        <location filename="../Setting.cpp" line="123"/>
         <source>Advanced Configuration</source>
         <translation>進階設定</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="297"/>
+        <location filename="../Setting.cpp" line="213"/>
         <source>
 Loader Error: %1</source>
         <translation type="unfinished"></translation>
@@ -864,17 +937,17 @@ Reason: %2</source>
 原因： %2</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="303"/>
+        <location filename="../Setting.cpp" line="219"/>
         <source>Failed Modules</source>
         <translation>失敗的模組</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="368"/>
+        <location filename="../Setting.cpp" line="316"/>
         <source>Restart Required</source>
         <translation>需要重啟</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="369"/>
+        <location filename="../Setting.cpp" line="317"/>
         <source>Language changed. Do you want to restart the application now to apply changes?</source>
         <translation>語言已變更。您是否要立即重啟應用程式以套用變更？</translation>
     </message>

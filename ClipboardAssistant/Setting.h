@@ -38,10 +38,12 @@ private slots:
     void accept() override;
 
 private:
+    void loadGeneralSettings();
+    void saveGeneralSettings();
+
     Ui::SettingClass *ui;
     QList<ModuleInfo> m_moduleInfos;
     QList<ModuleInfo> m_failedModuleInfos;
     QList<IClipboardModule*> m_modules;
-    QMap<IClipboardModule*, QMap<QString, QWidget*>> m_paramWidgets;
-    QMap<IClipboardModule*, QList<ParameterDefinition>> m_paramDefs;
+    QMap<QString, class ParameterFormWidget*> m_paramForms;
 };

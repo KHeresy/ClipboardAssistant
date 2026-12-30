@@ -14,6 +14,11 @@
 - 將主程式、內建模組與同 Repo 官方外掛的版本號統一集中至 `Common/Version.h` 管理（`IClipboardModule::version()` 介面仍保留給未來獨立／第三方外掛使用）。
 - 於 `main.cpp` 設定 `app.setApplicationVersion()`，並讓 `ClipboardAssistant.rc` 改用 `Common/Version.h` 定義之版本巨集。
 - 進版至 `0.3.1`。
+- Scoop 安裝路徑自動啟動正規化（偵測 `/scoop/apps/<app>/<version>/` 時改寫入穩定的 `current` junction 路徑）。
+- 將 `PipelineExecutor` 與主視窗 UI 完全解耦，改以 Qt 訊號回報進度、輸出、錯誤、取消與完成，並明確化混合 MIME 資料傳遞規則。
+- 抽離純資料模型 `ActionSet` 與 `ActionSetRepository`，統一 `QSettings` 與 JSON 的序列化與驗證邏輯。
+- 強化 `ModuleInfo` 快取中繼資料（`moduleId`、`displayName`、`version`、`sourceDescription`）與 `ModuleOwnership` 擁有權模型。
+- 抽離共用 `ParameterFormWidget`（補齊 `Setting` 對 `File`／`Directory` 的支援），拆離 `Setting` 一般設定讀寫，並於 `ActionSetSettings` 加上儲存前步驟相容性驗證。
 
 ### 修正（Fixed）
 - 修正 `PipelineExecutor::onTextData()` 僅在 `isFinal == true` 時累積文字的問題，確保串流模組輸出可正確傳遞給後續步驟。
