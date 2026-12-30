@@ -1,4 +1,5 @@
 #include "ScriptAssistant.h"
+#include "../Common/Version.h"
 #include <QMimeData>
 #include <QJSValue>
 #include <QCoreApplication>
@@ -11,7 +12,7 @@ ScriptAssistant::ScriptAssistant()
 QString ScriptAssistant::id() const { return "kheresy.ScriptAssistant"; }
 
 QString ScriptAssistant::name() const { return tr("Script Assistant"); }
-QString ScriptAssistant::version() const { return "0.3.0"; }
+QString ScriptAssistant::version() const { return QStringLiteral(CLIPBOARD_ASSISTANT_VERSION_STR); }
 
 QList<ParameterDefinition> ScriptAssistant::actionParameterDefinitions() const
 {

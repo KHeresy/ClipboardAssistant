@@ -1,4 +1,5 @@
 #include "RegExAssistant.h"
+#include "../Common/Version.h"
 #include <QRegularExpression>
 #include <QMimeData>
 
@@ -15,7 +16,7 @@ QString RegExAssistant::id() const { return "kheresy.RegExAssistant"; }
 
 
 QString RegExAssistant::name() const { return tr("RegEx Assistant"); }
-QString RegExAssistant::version() const { return "0.3.0"; }
+QString RegExAssistant::version() const { return QStringLiteral(CLIPBOARD_ASSISTANT_VERSION_STR); }
 
 QList<ParameterDefinition> RegExAssistant::actionParameterDefinitions() const
 {

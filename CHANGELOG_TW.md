@@ -1,0 +1,66 @@
+# 更新日誌（Changelog）
+
+[English](CHANGELOG.md) | [繁體中文](CHANGELOG_TW.md)
+
+本文件記錄專案的所有重要變更。
+
+格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本編號遵循[語意化版本 2.0.0](https://semver.org/lang/zh-TW/)。
+
+## [Unreleased]
+
+## [0.3.1] - 2026-12-30
+
+### 變更（Changed）
+- 將主程式、內建模組與同 Repo 官方外掛的版本號統一集中至 `Common/Version.h` 管理（`IClipboardModule::version()` 介面仍保留給未來獨立／第三方外掛使用）。
+- 於 `main.cpp` 設定 `app.setApplicationVersion()`，並讓 `ClipboardAssistant.rc` 改用 `Common/Version.h` 定義之版本巨集。
+- 進版至 `0.3.1`。
+
+## [0.3.0] - 2026-05-05
+
+### 新增（Added）
+- 新增 `GemmiAssistant` 外掛模組，支援 Google Gemini API。
+- 新增 `IClipboardModule::apiVersion()` API 版本相容性檢查與 `IClipboardModuleApiVersion`。
+- 新增模組進階參數摺疊區，支援 `ParameterType::Decimal`、數值上下限、步進值與小數位數設定。
+- 在設定視窗新增「載入失敗模組」按鈕，可檢視外掛載入失敗原因。
+- 新增第三方元件授權聲明（`THIRD_PARTY_NOTICES.md` 與 `licenses/` 目錄）。
+
+### 變更（Changed）
+- 改進 `OpenAIAssistant`（進階參數、模型覆寫、驗證模式正規化與 URL 端點處理）。
+- 改進模組載入器的錯誤記錄與 `QPluginLoader` 資源釋放。
+- 改進多螢幕／高 DPI 螢幕擷取與設定視窗排版。
+- 更新中英文 README 文件並補充使用細節。
+
+### 修正（Fixed）
+- 修正模組查詢改以唯一 `id()` 進行比對。
+- 修正 `ActionSetSettings::saveCurrentParams()`。
+- 修正螢幕擷取時按 `Esc` 取消的行為。
+- 修正 `OpenAIAssistant` 與狀態檢查相關問題。
+
+## [0.2.0] - 2026-02-01
+
+### 新增（Added）
+- 新增模組唯一識別碼（`id()`）。
+- 新增動作集完成後動作（顯示結果／複製到剪貼簿／直接貼上）。
+- 新增動作集「隱藏啟動」與「完成後自動關閉」選項。
+- 新增非顯示視窗（背景執行）時的進度對話框。
+
+### 變更（Changed）
+- 將專案內「Plugin」用語統一重新命名為「Module」。
+- 將螢幕擷取功能整合為主程式內建功能，不再作為獨立模組。
+- 改進預設動作範本、UI 介面與熱鍵操作。
+
+## [0.1.0] - 2026-01-31
+
+### 新增（Added）
+- 初版 Qt 6 Windows 桌面剪貼簿管理工具。
+- 系統匣常駐與開機自動執行功能。
+- 全域與區域快速鍵（支援執行前自動複製與按 `Esc` 關閉視窗）。
+- 多步驟 ActionSet Pipeline，支援拖曳排序及單一／全部 JSON 匯入與匯出。
+- 內建模組：`RegEx Assistant`、`External App Assistant`、`Text Input Assistant`。
+- 外部外掛模組：
+  - `OpenAIAssistant`（支援多帳號管理、Azure OpenAI、圖片輸入、串流回覆與中途取消）。
+  - `ScriptAssistant`（透過 `QJSEngine` 執行 JavaScript）。
+- 螢幕區域擷取與獨立全域截圖快速鍵。
+- 輸出區 Markdown 渲染與輸入／輸出區獨立字體縮放。
+- 英文與繁體中文（`zh_TW`）多語系支援（含外掛翻譯檔自動載入）。
+

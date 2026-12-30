@@ -1,4 +1,5 @@
 #include "OpenAIAssistant.h"
+#include "../Common/Version.h"
 #include "OpenAISettings.h"
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -58,7 +59,7 @@ OpenAIAssistant::OpenAIAssistant()
 QString OpenAIAssistant::id() const { return "kheresy.OpenAIAssistant"; }
 
 QString OpenAIAssistant::name() const { return tr("OpenAI Assistant"); }
-QString OpenAIAssistant::version() const { return "0.3.0"; }
+QString OpenAIAssistant::version() const { return QStringLiteral(CLIPBOARD_ASSISTANT_VERSION_STR); }
 
 void OpenAIAssistant::showConfiguration(QWidget* parent) {
     OpenAISettings(parent).exec();

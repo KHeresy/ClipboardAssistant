@@ -1,0 +1,67 @@
+# Changelog
+
+[English](CHANGELOG.md) | [繁體中文](CHANGELOG_TW.md)
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.3.1] - 2026-12-30
+
+### Changed
+- Centralized version management in `Common/Version.h` for the main application, built-in modules, and bundled official plugins (`IClipboardModule::version()` remains available for future standalone or third-party plugins).
+- Set `QCoreApplication::applicationVersion` in `main.cpp` and linked `ClipboardAssistant.rc` to `Common/Version.h`.
+- Bumped version to `0.3.1`.
+
+## [0.3.0] - 2026-05-05
+
+### Added
+- Added `GemmiAssistant` plugin for Google Gemini API support.
+- Added `IClipboardModule::apiVersion()` compatibility check and `IClipboardModuleApiVersion`.
+- Added collapsible advanced parameter section in module settings and action set editor, including `ParameterType::Decimal`, min/max range, step value, and decimal precision support.
+- Added a "Failed Modules" button in the Settings dialog to inspect plugins that failed to load.
+- Added third-party license notices (`THIRD_PARTY_NOTICES.md` and `licenses/`).
+
+### Changed
+- Improved `OpenAIAssistant` with additional parameters, model override, authentication mode normalization, and endpoint URL handling.
+- Improved plugin/module loader error tracking and `QPluginLoader` cleanup.
+- Improved multi-monitor and high-DPI screen capture handling and settings layout.
+- Updated `README.md` and `README_TW.md` with more usage details.
+
+### Fixed
+- Fixed module lookup to use unique module `id()`.
+- Fixed `ActionSetSettings::saveCurrentParams()`.
+- Fixed `Esc` cancellation during screen capture.
+- Fixed issues in `OpenAIAssistant` and status checks.
+
+## [0.2.0] - 2026-02-01
+
+### Added
+- Added unique module identifiers (`id()`) to the module interface.
+- Added completion actions for Action Sets (Show Result, Copy to Clipboard, Paste).
+- Added Action Set options for starting hidden and auto-closing after completion.
+- Added a progress dialog for background (hidden) execution.
+
+### Changed
+- Renamed "Plugin" terminology to "Module" across the project.
+- Moved screen capture into the main application as a built-in feature instead of a separate module.
+- Improved default action templates, UI layout, and hotkey handling.
+
+## [0.1.0] - 2026-01-31
+
+### Added
+- Initial Windows desktop clipboard tool built with Qt 6.
+- System tray integration and start-with-Windows option.
+- Global and local shortcuts, including auto-copy before execution and optional close on `Esc`.
+- Multi-step Action Set pipelines with drag-and-drop reordering and single/bulk JSON import and export.
+- Built-in modules: `RegEx Assistant`, `External App Assistant`, and `Text Input Assistant`.
+- External plugins:
+  - `OpenAIAssistant` (multiple accounts, Azure OpenAI support, image input, streaming responses, and cancellation).
+  - `ScriptAssistant` (JavaScript execution via `QJSEngine`).
+- Screen region capture and dedicated global capture hotkey.
+- Markdown rendering for output and independent font size zoom for input/output views.
+- Localization support for English and Traditional Chinese (`zh_TW`), including automatic plugin translation loading.
+

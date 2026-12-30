@@ -1,4 +1,5 @@
 #include "GemmiAssistant.h"
+#include "../Common/Version.h"
 #include "GemmiSettings.h"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -43,7 +44,7 @@ GemmiAssistant::GemmiAssistant()
 
 QString GemmiAssistant::id() const { return "kheresy.GemmiAssistant"; }
 QString GemmiAssistant::name() const { return tr("Gemmi Assistant"); }
-QString GemmiAssistant::version() const { return "0.3.0"; }
+QString GemmiAssistant::version() const { return QStringLiteral(CLIPBOARD_ASSISTANT_VERSION_STR); }
 
 void GemmiAssistant::showConfiguration(QWidget* parent)
 {

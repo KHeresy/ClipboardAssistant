@@ -105,6 +105,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\Common\IClipboardModule.h" />
+    <ClInclude Include="..\Common\Version.h" />
     <ClCompile Include="GemmiAssistant.cpp" />
     <ClCompile Include="GemmiSettings.cpp" />
   </ItemGroup>

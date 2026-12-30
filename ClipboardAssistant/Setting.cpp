@@ -23,6 +23,7 @@ Setting::Setting(const QList<ModuleInfo>& modules, QWidget *parent)
     , ui(new Ui::SettingClass)
 {
     ui->setupUi(this);
+    ui->labelAbout->setText(ui->labelAbout->text().arg(QCoreApplication::applicationVersion()));
     m_moduleInfos = modules;
 
     // Load Hotkey

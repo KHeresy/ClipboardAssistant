@@ -1,4 +1,5 @@
 #include "ClipboardAssistant.h"
+#include "../Common/Version.h"
 #include <QtWidgets/QApplication>
 #include <QSharedMemory>
 #include <QMessageBox>
@@ -14,6 +15,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     app.setOrganizationName("Heresy");
     app.setApplicationName("ClipboardAssistant");
+    app.setApplicationVersion(QStringLiteral(CLIPBOARD_ASSISTANT_VERSION_STR));
 
     QSettings settings("Heresy", "ClipboardAssistant");
     QString lang = settings.value("Language", "").toString();

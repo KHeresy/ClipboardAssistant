@@ -1,8 +1,9 @@
 // Microsoft Visual C++ generated resource script.
 //
 #include "resource.h"
+#include "../Common/Version.h"
 /////////////////////////////////////////////////////////////////////////////
-// §§§Â (¡c≈È°A•x∆W) resources
+// ‰∏≠Êñá (ÁπÅÈ´îÔºåÂè∞ÁÅ£) resources
 
 #if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CHT)
 LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL
@@ -24,8 +25,8 @@ LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,3,0,0
- PRODUCTVERSION 0,3,0,0
+ FILEVERSION CLIPBOARD_ASSISTANT_VERSION_COMMAS
+ PRODUCTVERSION CLIPBOARD_ASSISTANT_VERSION_COMMAS
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -42,12 +43,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Heresy"
             VALUE "FileDescription", "Clipboard Assistant"
-            VALUE "FileVersion", "0.3.0.0"
+            VALUE "FileVersion", CLIPBOARD_ASSISTANT_VERSION_FULL_STR
             VALUE "InternalName", "ClipboardAssistant.exe"
             VALUE "LegalCopyright", "Copyright (C) 2026 Heresy"
             VALUE "OriginalFilename", "ClipboardAssistant.exe"
             VALUE "ProductName", "Clipboard Assistant"
-            VALUE "ProductVersion", "0.3.0.0"
+            VALUE "ProductVersion", CLIPBOARD_ASSISTANT_VERSION_FULL_STR
         END
     END
     BLOCK "VarFileInfo"
@@ -81,7 +82,7 @@ END
 
 #endif    // APSTUDIO_INVOKED
 
-#endif    // §§§Â (¡c≈È°A•x∆W) resources
+#endif    // ‰∏≠Êñá (ÁπÅÈ´îÔºåÂè∞ÁÅ£) resources
 /////////////////////////////////////////////////////////////////////////////
 
 

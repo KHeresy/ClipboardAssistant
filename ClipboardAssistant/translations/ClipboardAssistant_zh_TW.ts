@@ -446,72 +446,72 @@
 <context>
     <name>ExternalAppAssistant</name>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="11"/>
+        <location filename="../ExternalAppAssistant.cpp" line="12"/>
         <source>External App Assistant</source>
         <translation>外部程式助手</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="17"/>
+        <location filename="../ExternalAppAssistant.cpp" line="18"/>
         <source>Executable Path</source>
         <translation>執行檔路徑</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="17"/>
+        <location filename="../ExternalAppAssistant.cpp" line="18"/>
         <source>Full path to the .exe file</source>
         <translation>執行檔 (.exe) 的完整路徑</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="18"/>
+        <location filename="../ExternalAppAssistant.cpp" line="19"/>
         <source>Working Directory</source>
         <translation>工作目錄</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="18"/>
+        <location filename="../ExternalAppAssistant.cpp" line="19"/>
         <source>Directory to run the app in</source>
         <translation>程式執行的起始目錄</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="19"/>
+        <location filename="../ExternalAppAssistant.cpp" line="20"/>
         <source>Arguments</source>
         <translation>命令列參數</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="19"/>
+        <location filename="../ExternalAppAssistant.cpp" line="20"/>
         <source>Command line arguments. Use {text} for clipboard content.</source>
         <translation>命令列參數。使用 {text} 代表剪貼簿內容。</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="20"/>
+        <location filename="../ExternalAppAssistant.cpp" line="21"/>
         <source>Capture Output</source>
         <translation>擷取輸出</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="20"/>
+        <location filename="../ExternalAppAssistant.cpp" line="21"/>
         <source>If checked, the app&apos;s output will be displayed as the result.</source>
         <translation>若勾選，程式的標準輸出將會顯示在結果視窗中。</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="27"/>
+        <location filename="../ExternalAppAssistant.cpp" line="28"/>
         <source>Open in Notepad</source>
         <translation>在記事本中開啟</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="43"/>
+        <location filename="../ExternalAppAssistant.cpp" line="44"/>
         <source>No text in clipboard</source>
         <translation>剪貼簿中無文字</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="51"/>
+        <location filename="../ExternalAppAssistant.cpp" line="52"/>
         <source>Executable path is empty</source>
         <translation>執行檔路徑為空</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="65"/>
+        <location filename="../ExternalAppAssistant.cpp" line="66"/>
         <source>External app crashed.</source>
         <translation>外部程式崩潰。</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="71"/>
+        <location filename="../ExternalAppAssistant.cpp" line="72"/>
         <source>
 Error:
 </source>
@@ -520,24 +520,24 @@ Error:
 </translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="80"/>
+        <location filename="../ExternalAppAssistant.cpp" line="81"/>
         <source>Process error: </source>
         <translation>進程錯誤：</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="86"/>
+        <location filename="../ExternalAppAssistant.cpp" line="87"/>
         <source>Failed to start process: </source>
         <translation>無法啟動進程：</translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="89"/>
+        <location filename="../ExternalAppAssistant.cpp" line="90"/>
         <source>Started external application...
 </source>
         <translation>已啟動外部應用程式...
 </translation>
     </message>
     <message>
-        <location filename="../ExternalAppAssistant.cpp" line="93"/>
+        <location filename="../ExternalAppAssistant.cpp" line="94"/>
         <source>External application started.</source>
         <translation>外部應用程式已啟動。</translation>
     </message>
@@ -558,7 +558,7 @@ Error:
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../main.cpp" line="70"/>
+        <location filename="../main.cpp" line="72"/>
         <source>ClipboardAssistant</source>
         <translation>剪貼簿助手</translation>
     </message>
@@ -566,57 +566,57 @@ Error:
 <context>
     <name>RegExAssistant</name>
     <message>
-        <location filename="../RegExAssistant.cpp" line="17"/>
+        <location filename="../RegExAssistant.cpp" line="18"/>
         <source>RegEx Assistant</source>
         <translation>正規表示式助手</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="23"/>
+        <location filename="../RegExAssistant.cpp" line="24"/>
         <source>Regular expression to match</source>
         <translation>要比對的正規表達式 (Regular Expression)</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="23"/>
+        <location filename="../RegExAssistant.cpp" line="24"/>
         <source>RegEx Pattern</source>
         <translation>RegEx 樣式</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="24"/>
+        <location filename="../RegExAssistant.cpp" line="25"/>
         <source>Replacement</source>
         <translation>替換文字</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="24"/>
+        <location filename="../RegExAssistant.cpp" line="25"/>
         <source>Replacement text (optional)</source>
         <translation>替換後的文字 (選填)</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="31"/>
+        <location filename="../RegExAssistant.cpp" line="32"/>
         <source>Remove Extra Spaces</source>
         <translation>移除多餘空白</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="32"/>
+        <location filename="../RegExAssistant.cpp" line="33"/>
         <source>Extract Email</source>
         <translation>擷取電子郵件</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="33"/>
+        <location filename="../RegExAssistant.cpp" line="34"/>
         <source>Extract URL</source>
         <translation>擷取網址</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="39"/>
+        <location filename="../RegExAssistant.cpp" line="40"/>
         <source>No text in clipboard</source>
         <translation>剪貼簿中無文字</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="46"/>
+        <location filename="../RegExAssistant.cpp" line="47"/>
         <source>Invalid RegEx: </source>
         <translation>無效的正規表達式：</translation>
     </message>
     <message>
-        <location filename="../RegExAssistant.cpp" line="56"/>
+        <location filename="../RegExAssistant.cpp" line="57"/>
         <source>No matches found.</source>
         <translation>找不到匹配項目。</translation>
     </message>
@@ -655,130 +655,130 @@ Error:
 <context>
     <name>Setting</name>
     <message>
-        <location filename="../Setting.cpp" line="53"/>
+        <location filename="../Setting.cpp" line="54"/>
         <source>System Default</source>
         <translation>系統預設</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="54"/>
+        <location filename="../Setting.cpp" line="55"/>
         <source>English</source>
         <translation>英文 (English)</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="288"/>
+        <location filename="../Setting.cpp" line="289"/>
         <source>Unknown error</source>
         <translation>未知的錯誤</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="83"/>
+        <location filename="../Setting.cpp" line="84"/>
         <source>ID: %1</source>
         <translation>ID: %1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="93"/>
+        <location filename="../Setting.cpp" line="94"/>
         <source>&lt;i&gt;Built-in Module&lt;/i&gt;</source>
         <translation>&lt;i&gt;內建模組&lt;/i&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="93"/>
+        <location filename="../Setting.cpp" line="94"/>
         <source>&lt;i&gt;External Module: %1&lt;/i&gt;</source>
         <translation>&lt;i&gt;外部模組：%1&lt;/i&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="104"/>
+        <location filename="../Setting.cpp" line="105"/>
         <source>Text</source>
         <translation>文字</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="105"/>
+        <location filename="../Setting.cpp" line="106"/>
         <source>Image</source>
         <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="106"/>
+        <location filename="../Setting.cpp" line="107"/>
         <source>RTF</source>
         <translation>富文字 (RTF)</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="107"/>
+        <location filename="../Setting.cpp" line="108"/>
         <source>File</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="108"/>
+        <location filename="../Setting.cpp" line="109"/>
         <source>None</source>
         <translation>無</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="111"/>
+        <location filename="../Setting.cpp" line="112"/>
         <source>&lt;b&gt;Module Capabilities:&lt;/b&gt;</source>
         <translation>&lt;b&gt;模組能力：&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="114"/>
+        <location filename="../Setting.cpp" line="115"/>
         <source> - Inputs: %1</source>
         <translation> - 輸入：%1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="115"/>
+        <location filename="../Setting.cpp" line="116"/>
         <source> - Outputs: %1</source>
         <translation> - 輸出：%1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="116"/>
+        <location filename="../Setting.cpp" line="117"/>
         <source> - Streaming: %1</source>
         <translation> - 串流支援：%1</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="116"/>
+        <location filename="../Setting.cpp" line="117"/>
         <source>Yes</source>
         <translation>是</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="116"/>
+        <location filename="../Setting.cpp" line="117"/>
         <source>No</source>
         <translation>否</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="124"/>
+        <location filename="../Setting.cpp" line="125"/>
         <source>&lt;b&gt;Module Configuration:&lt;/b&gt;</source>
         <translation>&lt;b&gt;模組配置：&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="177"/>
-        <location filename="../Setting.cpp" line="180"/>
+        <location filename="../Setting.cpp" line="178"/>
+        <location filename="../Setting.cpp" line="181"/>
         <source>%1:</source>
         <translation>%1:</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="189"/>
+        <location filename="../Setting.cpp" line="190"/>
         <source>Advanced Settings</source>
         <translation>進階設定</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="206"/>
+        <location filename="../Setting.cpp" line="207"/>
         <source>Advanced Configuration</source>
         <translation>進階設定</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="287"/>
+        <location filename="../Setting.cpp" line="288"/>
         <source>Module: %1
 Reason: %2</source>
         <translation>模組： %1
 原因： %2</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="292"/>
+        <location filename="../Setting.cpp" line="293"/>
         <source>Failed Modules</source>
         <translation>失敗的模組</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="357"/>
+        <location filename="../Setting.cpp" line="358"/>
         <source>Restart Required</source>
         <translation>需要重啟</translation>
     </message>
     <message>
-        <location filename="../Setting.cpp" line="358"/>
+        <location filename="../Setting.cpp" line="359"/>
         <source>Language changed. Do you want to restart the application now to apply changes?</source>
         <translation>語言已變更。您是否要立即重啟應用程式以套用變更？</translation>
     </message>
@@ -859,7 +859,7 @@ Reason: %2</source>
     </message>
     <message>
         <location filename="../Setting.ui" line="202"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;img src=&quot;:/ClipboardAssistant/app_icon.png&quot; width=&quot;64&quot; height=&quot;64&quot;/&gt;&lt;br/&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clipboard Assistant&lt;/span&gt; v0.3&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;Developed by Heresy&lt;br/&gt;&lt;a href=&quot;https://github.com/KHeresy/ClipboardAssistant&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#5b0c6d;&quot;&gt;GitHub Project Page&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Open source notice&lt;/span&gt;&lt;br/&gt;This application uses Qt 6 libraries, including QtCore, QtGui and QtWidgets, under the GNU Lesser General Public License (LGPL).&lt;/p&gt;&lt;p&gt;A copy of the applicable third-party notices and license texts should be distributed with this application in the files &lt;span style=&quot; font-weight:700;&quot;&gt;THIRD_PARTY_NOTICES.md&lt;/span&gt; and the &lt;span style=&quot; font-weight:700;&quot;&gt;licenses&lt;/span&gt; folder.&lt;/p&gt;&lt;p&gt;Qt source code and license information:&lt;br/&gt;&lt;a href=&quot;https://www.qt.io/licensing/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#5b0c6d;&quot;&gt;https://www.qt.io/licensing/&lt;/span&gt;&lt;/a&gt;&lt;br/&gt;&lt;a href=&quot;https://code.qt.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#5b0c6d;&quot;&gt;https://code.qt.io/&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;img src=&quot;:/ClipboardAssistant/app_icon.png&quot; width=&quot;64&quot; height=&quot;64&quot;/&gt;&lt;br/&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clipboard Assistant&lt;/span&gt; v%1&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;Developed by Heresy&lt;br/&gt;&lt;a href=&quot;https://github.com/KHeresy/ClipboardAssistant&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#5b0c6d;&quot;&gt;GitHub Project Page&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Open source notice&lt;/span&gt;&lt;br/&gt;This application uses Qt 6 libraries, including QtCore, QtGui and QtWidgets, under the GNU Lesser General Public License (LGPL).&lt;/p&gt;&lt;p&gt;A copy of the applicable third-party notices and license texts should be distributed with this application in the files &lt;span style=&quot; font-weight:700;&quot;&gt;THIRD_PARTY_NOTICES.md&lt;/span&gt; and the &lt;span style=&quot; font-weight:700;&quot;&gt;licenses&lt;/span&gt; folder.&lt;/p&gt;&lt;p&gt;Qt source code and license information:&lt;br/&gt;&lt;a href=&quot;https://www.qt.io/licensing/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#5b0c6d;&quot;&gt;https://www.qt.io/licensing/&lt;/span&gt;&lt;/a&gt;&lt;br/&gt;&lt;a href=&quot;https://code.qt.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#5b0c6d;&quot;&gt;https://code.qt.io/&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -876,57 +876,57 @@ Reason: %2</source>
 <context>
     <name>TextInputAssistant</name>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="37"/>
+        <location filename="../TextInputAssistant.cpp" line="38"/>
         <source>Text Input Assistant</source>
         <translation>文字輸入助手</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="43"/>
+        <location filename="../TextInputAssistant.cpp" line="44"/>
         <source>Input Mode</source>
         <translation>輸入模式</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="43"/>
+        <location filename="../TextInputAssistant.cpp" line="44"/>
         <source>Choose how to get the text.</source>
         <translation>選擇獲取文字的方式。</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="44"/>
+        <location filename="../TextInputAssistant.cpp" line="45"/>
         <source>Text Content</source>
         <translation>文字內容</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="44"/>
+        <location filename="../TextInputAssistant.cpp" line="45"/>
         <source>The text to insert (for Static Content mode).</source>
         <translation>要插入的文字 (用於固定內容模式)。</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="45"/>
+        <location filename="../TextInputAssistant.cpp" line="46"/>
         <source>Placement</source>
         <translation>放置位置</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="45"/>
+        <location filename="../TextInputAssistant.cpp" line="46"/>
         <source>Where to put the new text relative to current content.</source>
         <translation>新文字相對於目前內容的插入位置。</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="52"/>
+        <location filename="../TextInputAssistant.cpp" line="53"/>
         <source>Insert Fixed Text</source>
         <translation>插入固定文字</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="53"/>
+        <location filename="../TextInputAssistant.cpp" line="54"/>
         <source>Prompt for Input</source>
         <translation>執行時提示輸入</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="79"/>
+        <location filename="../TextInputAssistant.cpp" line="80"/>
         <source>Manual Input</source>
         <translation>手動輸入</translation>
     </message>
     <message>
-        <location filename="../TextInputAssistant.cpp" line="80"/>
+        <location filename="../TextInputAssistant.cpp" line="81"/>
         <source>Enter text for the pipeline:&lt;br/&gt;(Ctrl+Enter to Finish, Esc to Cancel)</source>
         <translation>請輸入文字：&lt;br/&gt;(Ctrl+Enter 完成，Esc 取消)</translation>
     </message>
