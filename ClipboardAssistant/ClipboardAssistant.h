@@ -11,38 +11,15 @@
 #include <QSet>
 #include <QShortcut>
 #include <QPointer>
-#include <QDialog>
 #include <QProgressDialog>
 #include <QShowEvent>
-#include <QPixmap>
-#include <QPoint>
-#include <QRect>
 #include <QTimer>
-#include <QPluginLoader>
 #include "ui_ClipboardAssistant.h"
 #include "ActionSet.h"
 #include "../Common/IClipboardModule.h"
 
-struct SelectionState;
-
-class SnippetOverlay : public QDialog {
-    Q_OBJECT
-public:
-    explicit SnippetOverlay(const QPixmap& fullCanvas, const QRect& screenGeo, const QRect& totalGeo, SelectionState* state, QWidget* parent = nullptr);
-    QPixmap selectedPixmap() const;
-protected:
-    void paintEvent(QPaintEvent* event) override;
-    void mousePressEvent(QMouseEvent* event) override;
-    void mouseMoveEvent(QMouseEvent* event) override;
-    void mouseReleaseEvent(QMouseEvent* event) override;
-    void keyPressEvent(QKeyEvent* event) override;
-private:
-    QRect selectedRect() const;
-    const QPixmap& m_fullCanvas;
-    QRect m_screenGeo; // My geometry in global logical coordinates
-    QRect m_totalGeo;  // Total bounding box of all screens
-    SelectionState* m_state;
-};
+class ModuleManager;
+class HotkeyManager;
 
 class ClipboardAssistant : public QWidget
 {
@@ -51,13 +28,6 @@ class ClipboardAssistant : public QWidget
 public:
     ClipboardAssistant(QWidget *parent = nullptr);
     ~ClipboardAssistant();
-
-    static void sendCtrlKey(char key);
-    static void sendCtrlC();
-    static void sendCtrlV();
-
-    static const int HOTKEY_ID_MAIN = 100;
-    static const int HOTKEY_ID_CAPTURE = 99;
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -99,19 +69,15 @@ private:
     void setupTrayIcon();
     bool registerGlobalHotkey();
     void unregisterGlobalHotkey();
-    bool registerActionSetHotkey(int id, const QKeySequence& ks);
     void processHtmlImages(QString html);
     void onCaptureHotkey(); // Helper for screen capture
 
     Ui::ClipboardAssistantClass *ui;
     QSystemTrayIcon* m_trayIcon;
     QMenu* m_trayMenu;
-    QList<ModuleInfo> m_modules;
-    QList<QPluginLoader*> m_pluginLoaders;
+    ModuleManager* m_moduleManager = nullptr;
+    HotkeyManager* m_hotkeyManager = nullptr;
     QPointer<class PipelineExecutor> m_currentExecutor;
-    class RegExAssistant* m_regexAssistant = nullptr;
-    class ExternalAppAssistant* m_externalAppAssistant = nullptr;
-    class TextInputAssistant* m_textInputAssistant = nullptr;
     QList<QShortcut*> m_localShortcuts;
     QNetworkAccessManager* m_networkManager;
     QString m_currentHtml;
@@ -126,14 +92,8 @@ private:
     void updateActionSetShortcuts();
     void addActionSetWidget(const ActionSet& info);
     void setupActionSetWidget(QListWidgetItem* item, const ActionSet& info);
-    QMimeData* captureScreenRegion(bool restoreWindow);
     QMap<QString, ActionSet> m_actionSetMap;
     QMap<QString, ActionSetWidgets> m_actionSetWidgets;
-    // Plugin ID -> Global Settings
-    QMap<QString, QVariantMap> m_globalSettingsMap;
-    // Map WinAPI Hotkey ID to ActionSet ID
-    QMap<int, QString> m_hotkeyMap;
-    int m_nextHotkeyId = 101; // Start after 100 (main app hotkey)
     
     QTimer* m_progressTimer;
     QPointer<QProgressDialog> m_progressDlg;

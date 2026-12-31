@@ -8,6 +8,9 @@
 
 ## [Unreleased]
 
+### 變更（Changed）
+- 拆分 `ClipboardAssistant`（God Object），抽離出獨立服務類別：`ModuleManager`、`HotkeyManager` / `InputSimulator` 與 `ScreenCaptureService`。
+
 ## [0.3.2] - 2026-12-30
 
 ### 變更（Changed）
