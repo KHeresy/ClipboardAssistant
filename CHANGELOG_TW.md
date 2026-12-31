@@ -6,7 +6,7 @@
 
 格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本編號遵循[語意化版本 2.0.0](https://semver.org/lang/zh-TW/)。
 
-## [0.3.2] - Unreleased
+## [0.3.2] - 2026-12-31
 
 ### 變更（Changed）
 - 拆分 `ClipboardAssistant`（God Object），抽離出獨立服務類別：`ModuleManager`、`HotkeyManager` / `InputSimulator` 與 `ScreenCaptureService`。
