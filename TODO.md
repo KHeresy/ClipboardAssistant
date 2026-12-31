@@ -87,7 +87,7 @@
   - `processHtmlImages()` 目前會自動請求 HTML 中所有 `<img src="http...">`，建議新增開關避免觸發追蹤像素或非預期的外部連線。
 
 ### 熱鍵與單實例改善
-- [ ] **改進全域熱鍵解析與衝突提示**（`ClipboardAssistant/ClipboardAssistant.cpp`）
+- [x] **改進全域熱鍵解析與衝突提示**（`ClipboardAssistant/HotkeyManager.cpp`、`ClipboardAssistant/ClipboardAssistant.cpp`）
   - 改以 `QKeyCombination` 對應 Windows `VK_*` 虛擬鍵碼，取代字串 `split("+")` 解析。
   - 恢復已被註解的熱鍵衝突提示訊息。
 - [ ] **改進單實例視窗喚醒機制**（`ClipboardAssistant/main.cpp`）

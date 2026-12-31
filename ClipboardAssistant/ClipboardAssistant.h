@@ -73,8 +73,8 @@ private:
     void onCaptureHotkey(); // Helper for screen capture
 
     Ui::ClipboardAssistantClass *ui;
-    QSystemTrayIcon* m_trayIcon;
-    QMenu* m_trayMenu;
+    QSystemTrayIcon* m_trayIcon = nullptr;
+    QMenu* m_trayMenu = nullptr;
     ModuleManager* m_moduleManager = nullptr;
     HotkeyManager* m_hotkeyManager = nullptr;
     QPointer<class PipelineExecutor> m_currentExecutor;
