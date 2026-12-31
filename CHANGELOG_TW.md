@@ -10,6 +10,7 @@
 
 ### 變更（Changed）
 - 拆分 `ClipboardAssistant`（God Object），抽離出獨立服務類別：`ModuleManager`、`HotkeyManager` / `InputSimulator` 與 `ScreenCaptureService`。
+- 全域熱鍵改以 `QKeyCombination` 對應 Windows `VK_*` 虛擬鍵碼（精確追蹤已註冊熱鍵 ID），並恢復熱鍵衝突時的系統匣警告提示。
 - 將 `PipelineExecutor` 與主視窗 UI 完全解耦，改以 Qt 訊號回報進度、輸出、錯誤、取消與完成，並明確化混合 MIME 資料傳遞規則。
 - 抽離純資料模型 `ActionSet` 與 `ActionSetRepository`，統一 `QSettings` 與 JSON 的序列化與驗證邏輯。
 - 強化 `ModuleInfo` 快取中繼資料（`moduleId`、`displayName`、`version`、`sourceDescription`）與 `ModuleOwnership` 擁有權模型。

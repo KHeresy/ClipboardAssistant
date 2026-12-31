@@ -33,6 +33,7 @@ private:
 
     QWidget* m_hostWindow = nullptr;
     QMap<int, QString> m_hotkeyMap;
+    QList<int> m_registeredIds;
     int m_nextHotkeyId = 101;
 };
 

@@ -78,7 +78,7 @@ ClipboardAssistant::ClipboardAssistant(QWidget *parent) : QWidget(parent), ui(ne
         });
     });
 
-    loadModules(); reloadActionSets(); setupTrayIcon(); loadSettings();
+    loadModules(); setupTrayIcon(); reloadActionSets(); loadSettings();
     if (ui->splitter_horizontal->sizes().isEmpty() || ui->splitter_horizontal->sizes().at(0) == 0) {
         int w = width() / 2; ui->splitter_horizontal->setSizes({w, w});
     }
@@ -164,7 +164,6 @@ void ClipboardAssistant::loadSettings() {
     bool ontap = s.value("AlwaysOnTop", false).toBool(); ui->checkAlwaysOnTop->setChecked(ontap); onCheckAlwaysOnTopToggled(ontap);
     int inS = s.value("InputFontSize", 10).toInt(); ui->spinInputFontSize->setValue(inS); onSpinInputFontSizeChanged(inS);
     int outS = s.value("OutputFontSize", 10).toInt(); ui->spinOutputFontSize->setValue(outS); onSpinOutputFontSizeChanged(outS);
-    registerGlobalHotkey();
 }
 
 void ClipboardAssistant::saveSettings() {
@@ -813,7 +812,17 @@ bool ClipboardAssistant::registerGlobalHotkey() {
     bool mainHotkeyEnabled = true;
     const QStringList failedHotkeys = m_hotkeyManager->registerAll(orderedSets, mainHotkeyEnabled);
     ui->groupBoxInput->setEnabled(mainHotkeyEnabled);
-    Q_UNUSED(failedHotkeys);
+    if (!failedHotkeys.isEmpty()) {
+        qWarning() << "Global hotkey conflicts:" << failedHotkeys;
+        if (m_trayIcon && m_trayIcon->isVisible()) {
+            m_trayIcon->showMessage(
+                tr("Hotkey Conflict"),
+                tr("Failed to register the following global hotkeys (already in use):\n%1").arg(failedHotkeys.join("\n")),
+                QSystemTrayIcon::Warning,
+                5000);
+        }
+        return false;
+    }
     return true;
 }
 
