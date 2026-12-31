@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Split `ClipboardAssistant` into dedicated services: `ModuleManager`, `HotkeyManager` / `InputSimulator`, and `ScreenCaptureService`.
 - Replaced string-splitting hotkey parsing with `QKeyCombination`-to-Win32 `VK_*` mapping (tracking registered hotkey IDs precisely) and restored system tray conflict notifications.
+- Replaced `QSharedMemory` + `FindWindowW` single-instance detection with `QLocalServer` / `QLocalSocket` (`UserAccessOption`) so window activation works reliably across locales and tray-minimized states.
 - Decoupled `PipelineExecutor` from main window UI via Qt signals, clarified mixed MIME data handoff rules, and centralized progress/cancel/completion handling.
 - Extracted pure `ActionSet` data model and `ActionSetRepository` for unified `QSettings` and JSON serialization/validation.
 - Enhanced `ModuleInfo` with cached metadata (`moduleId`, `displayName`, `version`, `sourceDescription`) and explicit `ModuleOwnership`.
