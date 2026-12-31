@@ -35,3 +35,4 @@ private:
     QMap<int, QString> m_hotkeyMap;
     int m_nextHotkeyId = 101;
 };
+

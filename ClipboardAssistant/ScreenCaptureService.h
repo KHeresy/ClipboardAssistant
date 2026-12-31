@@ -37,3 +37,4 @@ class ScreenCaptureService {
 public:
     static QMimeData* captureRegion(QWidget* hostWindow, bool restoreWindow);
 };
+

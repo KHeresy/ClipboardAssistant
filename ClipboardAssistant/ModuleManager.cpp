@@ -191,3 +191,4 @@ IClipboardModule* ModuleManager::findById(const QString& moduleId) const
     }
     return nullptr;
 }
+

@@ -33,3 +33,4 @@ private:
     ExternalAppAssistant* m_externalAppAssistant = nullptr;
     TextInputAssistant* m_textInputAssistant = nullptr;
 };
+

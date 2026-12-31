@@ -161,3 +161,4 @@ bool HotkeyManager::handleNativeEvent(void* message, int& triggeredHotkeyIdOut, 
     }
     return false;
 }
+

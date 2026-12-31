@@ -232,3 +232,4 @@ QMimeData* ScreenCaptureService::captureRegion(QWidget* hostWindow, bool restore
     }
     return resultData;
 }
+
