@@ -90,7 +90,7 @@
 - [x] **改進全域熱鍵解析與衝突提示**（`ClipboardAssistant/HotkeyManager.cpp`、`ClipboardAssistant/ClipboardAssistant.cpp`）
   - 改以 `QKeyCombination` 對應 Windows `VK_*` 虛擬鍵碼，取代字串 `split("+")` 解析。
   - 恢復已被註解的熱鍵衝突提示訊息。
-- [ ] **改進單實例視窗喚醒機制**（`ClipboardAssistant/main.cpp`）
+- [x] **改進單實例視窗喚醒機制**（`ClipboardAssistant/main.cpp`）
   - 改用 `QLocalServer` / `QLocalSocket` 通知既有實例顯示視窗，避免 `FindWindowW(NULL, L"ClipboardAssistant")` 在語系切換後失效。
 
 ### 模組介面與開發體驗（低優先）

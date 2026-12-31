@@ -752,7 +752,7 @@ Error:
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../main.cpp" line="72"/>
+        <location filename="../main.cpp" line="83"/>
         <source>ClipboardAssistant</source>
         <translation>剪貼簿助手</translation>
     </message>
