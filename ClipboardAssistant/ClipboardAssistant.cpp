@@ -1,7 +1,9 @@
 #include "ClipboardAssistant.h"
+#include "HotkeyManager.h"
+#include "ModuleManager.h"
+#include "ScreenCaptureService.h"
 #include <QClipboard>
 #include <QApplication>
-#include <QPluginLoader>
 #include <QDir>
 #include <QMessageBox>
 #include <QCloseEvent>
@@ -13,10 +15,6 @@
 #include <QGridLayout>
 #include <QDialog>
 #include <QSettings>
-#include <QThread>
-#include <QPainter>
-#include <QScreen>
-#include <windows.h> 
 #include "Setting.h"
 #include <QBuffer>
 #include <QImageReader>
@@ -36,9 +34,6 @@
 #include <QFile>
 #include <QDebug>
 #include <QGraphicsOpacityEffect>
-#include "RegExAssistant.h"
-#include "ExternalAppAssistant.h"
-#include "TextInputAssistant.h"
 #include "ActionSetRepository.h"
 #include "ActionSetSettings.h"
 #include "PipelineExecutor.h"
@@ -49,24 +44,13 @@
 #include <QTextImageFormat>
 #include <QTextDocument>
 
-void ClipboardAssistant::sendCtrlKey(char key) {
-    INPUT inputs[10]; ZeroMemory(inputs, sizeof(inputs)); int n = 0;
-    auto rel = [&](WORD v) { inputs[n].type = INPUT_KEYBOARD; inputs[n].ki.wVk = v; inputs[n++].ki.dwFlags = KEYEVENTF_KEYUP; };
-    rel(VK_CONTROL); rel(VK_MENU); rel(VK_SHIFT); rel(VK_LWIN);
-    inputs[n].type = INPUT_KEYBOARD; inputs[n++].ki.wVk = VK_CONTROL;
-    inputs[n].type = INPUT_KEYBOARD; inputs[n++].ki.wVk = (WORD)key;
-    inputs[n].type = INPUT_KEYBOARD; inputs[n].ki.wVk = (WORD)key; inputs[n++].ki.dwFlags = KEYEVENTF_KEYUP;
-    inputs[n].type = INPUT_KEYBOARD; inputs[n].ki.wVk = VK_CONTROL; inputs[n++].ki.dwFlags = KEYEVENTF_KEYUP;
-    SendInput(n, inputs, sizeof(INPUT));
-}
-void ClipboardAssistant::sendCtrlC() { sendCtrlKey('C'); }
-void ClipboardAssistant::sendCtrlV() { sendCtrlKey('V'); }
-
 ClipboardAssistant::ClipboardAssistant(QWidget *parent) : QWidget(parent), ui(new Ui::ClipboardAssistantClass) {
     QApplication::setQuitOnLastWindowClosed(false);
     ui->setupUi(this);
     ui->textOutput->setReadOnly(true);
     setWindowIcon(QIcon(":/ClipboardAssistant/app_icon.png"));
+    m_moduleManager = new ModuleManager(this);
+    m_hotkeyManager = new HotkeyManager(this);
     m_networkManager = new QNetworkAccessManager(this);
     connect(QApplication::clipboard(), &QClipboard::dataChanged, this, &ClipboardAssistant::onClipboardChanged);
     onClipboardChanged();
@@ -102,19 +86,11 @@ ClipboardAssistant::ClipboardAssistant(QWidget *parent) : QWidget(parent), ui(ne
 ClipboardAssistant::~ClipboardAssistant() {
     unregisterGlobalHotkey();
     stopActivePipelineAndModules();
-    m_modules.clear();
-    delete m_regexAssistant;
-    m_regexAssistant = nullptr;
-    delete m_externalAppAssistant;
-    m_externalAppAssistant = nullptr;
-    delete m_textInputAssistant;
-    m_textInputAssistant = nullptr;
-    for (QPluginLoader* loader : m_pluginLoaders) {
-        if (!loader) continue;
-        loader->unload();
-        delete loader;
+    if (m_moduleManager) {
+        m_moduleManager->unloadAll();
     }
-    m_pluginLoaders.clear();
+    delete m_hotkeyManager;
+    m_hotkeyManager = nullptr;
     delete ui;
 }
 
@@ -124,12 +100,9 @@ void ClipboardAssistant::stopActivePipelineAndModules() {
         m_currentExecutor->stop();
         m_currentExecutor = nullptr;
     }
-    for (const auto& info : m_modules) {
-        if (info.module) {
-            info.module->abort();
-        }
+    if (m_moduleManager) {
+        m_moduleManager->abortAll();
     }
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 void ClipboardAssistant::updateActionSetShortcuts() {
@@ -252,61 +225,68 @@ bool ClipboardAssistant::eventFilter(QObject *w, QEvent *e) {
 }
 
 bool ClipboardAssistant::nativeEvent(const QByteArray &et, void *m, qintptr *r) {
-    MSG* msg = static_cast<MSG*>(m);
-    if (msg->message == WM_HOTKEY) {
-        // Send a dummy key event to prevent IME switching (e.g. Ctrl+Shift)
-        // by breaking the "only modifiers pressed" sequence.
-        INPUT input[2] = {};
-        input[0].type = INPUT_KEYBOARD;
-        input[0].ki.wVk = 0xFF; // Unassigned key
-        input[0].ki.dwFlags = 0;
-        input[1].type = INPUT_KEYBOARD;
-        input[1].ki.wVk = 0xFF;
-        input[1].ki.dwFlags = KEYEVENTF_KEYUP;
-        SendInput(2, input, sizeof(INPUT));
+    Q_UNUSED(et);
+    Q_UNUSED(r);
+    if (!m_hotkeyManager) return false;
 
-        int id = (int)msg->wParam;
-        if (id == HOTKEY_ID_MAIN) {
-            bool shouldAutoCopy = false;
-            QSettings s("Heresy", "ClipboardAssistant");
-            shouldAutoCopy = s.value("AutoCopy", false).toBool();
+    int id = 0;
+    QString asid;
+    if (!m_hotkeyManager->handleNativeEvent(m, id, asid)) {
+        return false;
+    }
 
-            auto act = [this]() {
-                show(); 
-                activateWindow();
-            };
+    if (id == HotkeyManager::HOTKEY_ID_MAIN) {
+        QSettings s("Heresy", "ClipboardAssistant");
+        const bool shouldAutoCopy = s.value("AutoCopy", false).toBool();
 
-            if (shouldAutoCopy) {
-                QTimer::singleShot(50, [this, act]() { sendCtrlC(); QTimer::singleShot(300, this, [act]() { act(); }); });
-            } else act();
-            return true;
-        } else if (id == HOTKEY_ID_CAPTURE) {
-            onCaptureHotkey();
-            return true;
-        } else if (m_hotkeyMap.contains(id)) {
-            const QString asid = m_hotkeyMap.value(id);
-            if (!m_actionSetMap.contains(asid)) return true;
-            const ActionSet info = m_actionSetMap.value(asid);
-            const ActionSetWidgets widgets = m_actionSetWidgets.value(asid);
-            
-            auto act = [this, asid, info, widgets]() {
-                if (!info.startHidden) {
-                    show(); activateWindow();
-                }
-                if (widgets.mainButton && widgets.mainButton->isEnabled()) onRunActionSet(nullptr, asid);
-            };
+        auto act = [this]() {
+            show();
+            activateWindow();
+        };
 
-            if (info.isAutoCopy) {
-                QTimer::singleShot(50, [this, act]() { sendCtrlC(); QTimer::singleShot(300, this, [act]() { act(); }); });
-            } else act();
-            return true;
+        if (shouldAutoCopy) {
+            QTimer::singleShot(50, [this, act]() {
+                InputSimulator::sendCtrlC();
+                QTimer::singleShot(300, this, [act]() { act(); });
+            });
+        } else {
+            act();
         }
+        return true;
+    }
+    if (id == HotkeyManager::HOTKEY_ID_CAPTURE) {
+        onCaptureHotkey();
+        return true;
+    }
+    if (!asid.isEmpty() && m_actionSetMap.contains(asid)) {
+        const ActionSet info = m_actionSetMap.value(asid);
+        const ActionSetWidgets widgets = m_actionSetWidgets.value(asid);
+
+        auto act = [this, asid, info, widgets]() {
+            if (!info.startHidden) {
+                show();
+                activateWindow();
+            }
+            if (widgets.mainButton && widgets.mainButton->isEnabled()) {
+                onRunActionSet(nullptr, asid);
+            }
+        };
+
+        if (info.isAutoCopy) {
+            QTimer::singleShot(50, [this, act]() {
+                InputSimulator::sendCtrlC();
+                QTimer::singleShot(300, this, [act]() { act(); });
+            });
+        } else {
+            act();
+        }
+        return true;
     }
     return false;
 }
 
 void ClipboardAssistant::onCaptureHotkey() {
-    QMimeData* data = captureScreenRegion(false); // 通常熱鍵觸發時主視窗本來就是隱藏的，不強制恢復
+    QMimeData* data = ScreenCaptureService::captureRegion(this, false); // 通常熱鍵觸發時主視窗本來就是隱藏的，不強制恢復
     if (data) {
         QApplication::clipboard()->setMimeData(data);
         
@@ -316,103 +296,6 @@ void ClipboardAssistant::onCaptureHotkey() {
             activateWindow();
         }
     }
-}
-
-// --- SelectionState Definition ---
-struct SelectionState {
-    QRect selectionRect; // Global logical coordinates
-    bool isSelecting = false;
-    QPoint startPoint; // Global logical coordinates
-    bool accepted = false;
-    QList<SnippetOverlay*> overlays;
-};
-
-QMimeData* ClipboardAssistant::captureScreenRegion(bool restoreWindow) {
-    bool wasVisible = isVisible();
-    if (wasVisible) {
-        hide();
-        QApplication::processEvents();
-        QThread::msleep(250);
-    }
-
-    QMimeData* resultData = nullptr;
-    QList<QScreen*> screens = QGuiApplication::screens();
-    if (!screens.isEmpty()) {
-        QRect totalGeo;
-        qreal maxDpr = 1.0;
-        for (QScreen* screen : screens) {
-            totalGeo = totalGeo.united(screen->geometry());
-            if (screen->devicePixelRatio() > maxDpr) maxDpr = screen->devicePixelRatio();
-        }
-
-        QPixmap fullCanvas(totalGeo.size() * maxDpr);
-        fullCanvas.setDevicePixelRatio(maxDpr);
-        fullCanvas.fill(Qt::black);
-
-        {
-            QPainter p(&fullCanvas);
-            for (QScreen* screen : screens) {
-                QPixmap screenPixmap = screen->grabWindow(0);
-                screenPixmap.setDevicePixelRatio(screen->devicePixelRatio());
-                p.drawPixmap(screen->geometry().topLeft() - totalGeo.topLeft(), screenPixmap);
-            }
-        }
-
-        SelectionState state;
-        QEventLoop loop;
-        QTimer escapePollTimer;
-        escapePollTimer.setInterval(30);
-        connect(&escapePollTimer, &QTimer::timeout, &loop, [&]() {
-            if ((GetAsyncKeyState(VK_ESCAPE) & 0x8000) == 0) return;
-
-            state.isSelecting = false;
-            state.accepted = false;
-            for (auto overlay : state.overlays) {
-                if (overlay && overlay->isVisible()) {
-                    overlay->reject();
-                }
-            }
-        });
-        escapePollTimer.start();
-        for (QScreen* screen : screens) {
-            SnippetOverlay* overlay = new SnippetOverlay(fullCanvas, screen->geometry(), totalGeo, &state);
-            overlay->setScreen(screen);
-            state.overlays.append(overlay);
-            // When one overlay is finished (accepted or rejected), close all and quit the loop.
-            connect(overlay, &QDialog::finished, &loop, [&]() {
-                for (auto o : state.overlays) {
-                    if (o->isVisible()) {
-                        o->blockSignals(true);
-                        o->hide();
-                        o->blockSignals(false);
-                    }
-                }
-                loop.quit();
-            });
-            overlay->show();
-        }
-        
-        loop.exec();
-        escapePollTimer.stop();
-
-        if (state.accepted) {
-            // Get selected pixmap from any overlay (since they share state and canvas)
-            QPixmap result = state.overlays.first()->selectedPixmap();
-            if (!result.isNull()) {
-                resultData = new QMimeData();
-                resultData->setImageData(result.toImage());
-            }
-        }
-
-        // Clean up overlays
-        qDeleteAll(state.overlays);
-    }
-
-    if (wasVisible && restoreWindow) {
-        show();
-        activateWindow();
-    }
-    return resultData;
 }
 
 void ClipboardAssistant::onClipboardChanged() {
@@ -448,14 +331,7 @@ void ClipboardAssistant::updateButtonsState() {
                 widgets.mainButton->setEnabled(false);
                 continue;
             }
-            IClipboardModule* firstModule = nullptr;
-            for (auto& mi : m_modules) {
-                if (!mi.module) continue;
-                if (mi.module->id() == it.value().actions[0].moduleId) {
-                    firstModule = mi.module;
-                    break;
-                }
-            }
+            IClipboardModule* firstModule = m_moduleManager ? m_moduleManager->findById(it.value().actions[0].moduleId) : nullptr;
             if (firstModule) {
                 bool isEnabled = (firstModule->supportedInputs() & cT) != IClipboardModule::None;
                 if (it.value().isAutoCopy || it.value().isCaptureScreen) {
@@ -514,144 +390,8 @@ void ClipboardAssistant::onImageDownloaded(QNetworkReply* rep, QString u) {
 
 void ClipboardAssistant::loadModules() {
     stopActivePipelineAndModules();
-    m_modules.clear();
-    delete m_regexAssistant;
-    m_regexAssistant = nullptr;
-    delete m_externalAppAssistant;
-    m_externalAppAssistant = nullptr;
-    delete m_textInputAssistant;
-    m_textInputAssistant = nullptr;
-    for (QPluginLoader* loader : m_pluginLoaders) {
-        if (!loader) continue;
-        loader->unload();
-        delete loader;
-    }
-    m_pluginLoaders.clear();
-    ModuleHostContext hostContext;
-    hostContext.settingsOrganization = QCoreApplication::organizationName();
-    hostContext.settingsApplication = QCoreApplication::applicationName();
-
-    auto addBuiltInModule = [this, &hostContext](IClipboardModule* mod) {
-        mod->setHostContext(hostContext);
-        ModuleInfo info;
-        info.module = mod;
-        info.ownership = ModuleOwnership::HostOwned;
-        info.moduleId = mod->id();
-        info.displayName = mod->name();
-        info.version = mod->version();
-        info.filePath = tr("Built-in");
-        info.sourceDescription = tr("<i>Built-in Module</i>");
-        m_modules.append(info);
-    };
-
-    m_regexAssistant = new RegExAssistant(this);
-    addBuiltInModule(m_regexAssistant);
-    m_externalAppAssistant = new ExternalAppAssistant(this);
-    addBuiltInModule(m_externalAppAssistant);
-    m_textInputAssistant = new TextInputAssistant(this);
-    addBuiltInModule(m_textInputAssistant);
-
-    // Load external modules (DLLs)
-    QDir dir(QCoreApplication::applicationDirPath() + "/modules");
-    for (const QString& f : dir.entryList({"*.dll"}, QDir::Files)) {
-        const QString fullPath = dir.absoluteFilePath(f);
-        QPluginLoader* loader = new QPluginLoader(fullPath);
-        QObject* p = loader->instance();
-        if (p) { 
-            IClipboardModule* iM = qobject_cast<IClipboardModule*>(p); 
-            if (iM && iM->apiVersion() == IClipboardModuleApiVersion) {
-                iM->setHostContext(hostContext);
-                m_pluginLoaders.append(loader);
-                ModuleInfo info;
-                info.module = iM;
-                info.ownership = ModuleOwnership::LoaderOwned;
-                info.moduleId = iM->id();
-                info.displayName = iM->name();
-                info.version = iM->version();
-                info.filePath = f;
-                info.sourceDescription = tr("<i>External Module: %1</i>").arg(f);
-                info.loader = loader;
-                info.expectedApiVersion = IClipboardModuleApiVersion;
-                info.reportedApiVersion = iM->apiVersion();
-                m_modules.append(info);
-            } else {
-                const int reportedVersion = iM ? iM->apiVersion() : -1;
-                const QString loaderErr = loader->errorString();
-                QString error = iM
-                    ? tr("API version mismatch. Host expects %1, plugin reports %2.").arg(IClipboardModuleApiVersion).arg(reportedVersion)
-                    : tr("Plugin does not implement the required IClipboardModule interface.");
-                qWarning() << "Failed to load module:" << fullPath
-                           << "| reason:" << error
-                           << "| expectedApi:" << IClipboardModuleApiVersion
-                           << "| reportedApi:" << reportedVersion
-                           << "| loaderError:" << loaderErr;
-                ModuleInfo info;
-                info.ownership = ModuleOwnership::LoaderOwned;
-                info.filePath = f;
-                info.loadError = error;
-                info.loadFailed = true;
-                info.expectedApiVersion = IClipboardModuleApiVersion;
-                info.reportedApiVersion = reportedVersion;
-                info.loaderError = loaderErr;
-                m_modules.append(info);
-                loader->unload();
-                delete loader;
-            }
-        } else {
-            const QString loaderErr = loader->errorString();
-            qWarning() << "Failed to load module:" << fullPath
-                       << "| expectedApi:" << IClipboardModuleApiVersion
-                       << "| loaderError:" << loaderErr;
-            ModuleInfo info;
-            info.ownership = ModuleOwnership::LoaderOwned;
-            info.filePath = f;
-            info.loadError = loaderErr;
-            info.loadFailed = true;
-            info.expectedApiVersion = IClipboardModuleApiVersion;
-            info.reportedApiVersion = -1;
-            info.loaderError = loaderErr;
-            m_modules.append(info);
-            delete loader;
-        }
-    }
-
-    QSettings s("Heresy", "ClipboardAssistant");
-    for (const auto& info : m_modules) {
-        if (!info.module) continue;
-        const QString newGroup = "Modules/" + info.module->id() + "/Global";
-        const QString legacyGroup = "Modules/" + info.module->name() + "/Global";
-        if (newGroup != legacyGroup) {
-            s.beginGroup(newGroup);
-            const bool hasNewKeys = !s.childKeys().isEmpty();
-            s.endGroup();
-
-            if (!hasNewKeys) {
-                s.beginGroup(legacyGroup);
-                const QStringList legacyKeys = s.childKeys();
-                QVariantMap legacyValues;
-                for (const QString& key : legacyKeys) {
-                    legacyValues.insert(key, s.value(key));
-                }
-                s.endGroup();
-
-                if (!legacyValues.isEmpty()) {
-                    s.beginGroup(newGroup);
-                    for (auto it = legacyValues.cbegin(); it != legacyValues.cend(); ++it) {
-                        s.setValue(it.key(), it.value());
-                    }
-                    s.endGroup();
-                    s.remove(legacyGroup);
-                }
-            }
-        }
-
-        s.beginGroup(newGroup);
-        QVariantMap globalParams;
-        for (const auto& def : info.module->globalParameterDefinitions()) {
-            globalParams[def.id] = s.value(def.id, def.defaultValue);
-        }
-        m_globalSettingsMap[info.module->id()] = globalParams;
-        s.endGroup();
+    if (m_moduleManager) {
+        m_moduleManager->loadAll();
     }
 }
 
@@ -746,7 +486,7 @@ void ClipboardAssistant::onRunActionSet(IClipboardModule*, QString asid) {
     QMimeData* inputData = nullptr;
 
     if (info.isCaptureScreen) {
-        inputData = captureScreenRegion(!info.startHidden);
+        inputData = ScreenCaptureService::captureRegion(this, !info.startHidden);
         if (inputData) {
             if (info.isCaptureCopy) {
                 // Clipboard takes ownership, so we must clone it
@@ -775,7 +515,7 @@ void ClipboardAssistant::onRunActionSet(IClipboardModule*, QString asid) {
     }
 
     const QMimeData* data = inputData ? inputData : QApplication::clipboard()->mimeData();
-    PipelineExecutor* executor = new PipelineExecutor(info, data, m_modules, m_globalSettingsMap, this);
+    PipelineExecutor* executor = new PipelineExecutor(info, data, m_moduleManager->modules(), m_moduleManager->globalSettings(), this);
     m_currentExecutor = executor;
 
     connect(executor, &PipelineExecutor::stepStarted, this, [this](int currentStep, int totalSteps, const QString& moduleName) {
@@ -807,7 +547,7 @@ void ClipboardAssistant::onRunActionSet(IClipboardModule*, QString asid) {
             onBtnCopyOutputClicked();
         }
         if (finishedSet.completionAction == CA_Paste) {
-            QTimer::singleShot(500, []() { sendCtrlV(); });
+            QTimer::singleShot(500, []() { InputSimulator::sendCtrlV(); });
         }
 
         if (finishedSet.autoClose) {
@@ -834,7 +574,7 @@ void ClipboardAssistant::onEditActionSet(IClipboardModule*, QString asid) {
     ActionSet& info = m_actionSetMap[asid];
     QDialog dialog(this); dialog.setWindowTitle(tr("Edit Action Set"));
     QVBoxLayout* layout = new QVBoxLayout(&dialog);
-    ActionSetSettings* editor = new ActionSetSettings(m_modules, &dialog);
+    ActionSetSettings* editor = new ActionSetSettings(m_moduleManager->modules(), &dialog);
     editor->setName(info.name);
     editor->setShortcut(info.customShortcut);
     editor->setIsGlobal(info.isCustomShortcutGlobal);
@@ -891,7 +631,7 @@ void ClipboardAssistant::onDeleteActionSet(IClipboardModule*, QString asid) {
 void ClipboardAssistant::onBtnAddActionSetClicked() {
     QDialog dialog(this); dialog.setWindowTitle(tr("Add Action Set"));
     QVBoxLayout* layout = new QVBoxLayout(&dialog);
-    ActionSetSettings* editor = new ActionSetSettings(m_modules, &dialog);
+    ActionSetSettings* editor = new ActionSetSettings(m_moduleManager->modules(), &dialog);
     layout->addWidget(editor);
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     layout->addWidget(buttons);
@@ -954,7 +694,7 @@ void ClipboardAssistant::onBtnImportActionSetClicked() {
         if (!ks.isEmpty()) usedShortcuts.insert(ks, it.value().name);
     }
 
-    const QList<ActionSet> imported = ActionSetRepository::importFromJson(doc, m_modules, usedShortcuts, reports);
+    const QList<ActionSet> imported = ActionSetRepository::importFromJson(doc, m_moduleManager->modules(), usedShortcuts, reports);
     for (const ActionSet& info : imported) {
         addActionSetWidget(info);
     }
@@ -1017,8 +757,8 @@ void ClipboardAssistant::onBtnCopyOutputClicked() {
     data->setHtml(ui->textOutput->toHtml());
     QApplication::clipboard()->setMimeData(data);
 }
-void ClipboardAssistant::onBtnPasteClicked() { onBtnCopyOutputClicked(); hide(); QTimer::singleShot(500, []() { sendCtrlV(); }); }
-void ClipboardAssistant::onBtnSettingsClicked() { Setting dlg(m_modules, this); if (dlg.exec() == QDialog::Accepted) { loadModules(); reloadActionSets(); } }
+void ClipboardAssistant::onBtnPasteClicked() { onBtnCopyOutputClicked(); hide(); QTimer::singleShot(500, []() { InputSimulator::sendCtrlV(); }); }
+void ClipboardAssistant::onBtnSettingsClicked() { Setting dlg(m_moduleManager->modules(), this); if (dlg.exec() == QDialog::Accepted) { loadModules(); reloadActionSets(); } }
 void ClipboardAssistant::onBtnCancelClicked() { 
     if (m_currentExecutor) {
         m_currentExecutor->stop();
@@ -1060,66 +800,28 @@ void ClipboardAssistant::setupTrayIcon() {
     m_trayIcon->setContextMenu(m_trayMenu); m_trayIcon->show(); connect(m_trayIcon, &QSystemTrayIcon::activated, this, &ClipboardAssistant::onTrayIconActivated);
 }
 bool ClipboardAssistant::registerGlobalHotkey() {
-    QSettings s("Heresy", "ClipboardAssistant"); 
-    QStringList failedHotkeys;
+    if (!m_hotkeyManager) return false;
 
-    bool mainHotkeyEnabled = s.value("EnableGlobalHotkey", true).toBool();
-    ui->groupBoxInput->setEnabled(mainHotkeyEnabled);
-
-    if (mainHotkeyEnabled) {
-        QKeySequence ks(s.value("GlobalHotkey", "Ctrl+Alt+V").toString());
-        if (!registerActionSetHotkey(HOTKEY_ID_MAIN, ks)) {
-            failedHotkeys << tr("Main Window: %1").arg(ks.toString());
-        }
-    }
-    
-    if (s.value("EnableCaptureHotkey", true).toBool()) {
-        QKeySequence ks(s.value("CaptureHotkey", "Ctrl+Alt+S").toString());
-        if (!registerActionSetHotkey(HOTKEY_ID_CAPTURE, ks)) {
-            failedHotkeys << tr("Screen Capture: %1").arg(ks.toString());
-        }
-    }
-
-    m_hotkeyMap.clear(); m_nextHotkeyId = 101;
+    QList<ActionSet> orderedSets;
     for (int i = 0; i < ui->listActionSets->count(); ++i) {
-        QString uid = ui->listActionSets->item(i)->data(Qt::UserRole).toString();
-        if (!m_actionSetMap.contains(uid)) continue;
-        ActionSet& info = m_actionSetMap[uid];
-        if (!info.customShortcut.isEmpty() && info.isCustomShortcutGlobal) {
-            int id = m_nextHotkeyId++; 
-            if (!registerActionSetHotkey(id, info.customShortcut)) {
-                failedHotkeys << tr("Action '%1': %2").arg(info.name, info.customShortcut.toString());
-            }
-            m_hotkeyMap.insert(id, uid);
+        const QString uid = ui->listActionSets->item(i)->data(Qt::UserRole).toString();
+        if (m_actionSetMap.contains(uid)) {
+            orderedSets.append(m_actionSetMap.value(uid));
         }
     }
 
-    // if (!failedHotkeys.isEmpty()) {
-    //     m_trayIcon->showMessage(tr("Hotkey Conflict"), 
-    //         tr("Failed to register the following global hotkeys (already in use):\n%1").arg(failedHotkeys.join("\n")),
-    //         QSystemTrayIcon::Warning, 5000);
-    //     return false;
-    // }
+    bool mainHotkeyEnabled = true;
+    const QStringList failedHotkeys = m_hotkeyManager->registerAll(orderedSets, mainHotkeyEnabled);
+    ui->groupBoxInput->setEnabled(mainHotkeyEnabled);
+    Q_UNUSED(failedHotkeys);
     return true;
 }
 
-bool ClipboardAssistant::registerActionSetHotkey(int id, const QKeySequence& ks) {
-    if (ks.isEmpty()) return true; 
-    QString ksStr = ks.toString(QKeySequence::PortableText); UINT m = 0;
-    if (ksStr.contains("Ctrl")) m |= MOD_CONTROL; if (ksStr.contains("Alt")) m |= MOD_ALT; if (ksStr.contains("Shift")) m |= MOD_SHIFT; if (ksStr.contains("Meta")) m |= MOD_WIN;
-    m |= 0x4000; // MOD_NOREPEAT
-    int k = 0; QStringList p = ksStr.split("+"); if (!p.isEmpty()) { QString kp = p.last();
-        if (kp.length() == 1) k = kp.at(0).toUpper().unicode();
-        else if (kp.startsWith("F")) { bool ok; int f = kp.mid(1).toInt(&ok); if (ok && f >= 1 && f <= 12) k = VK_F1 + (f - 1); }
-        else if (kp == "Ins") k = VK_INSERT; else if (kp == "Del") k = VK_DELETE; else if (kp == "Home") k = VK_HOME; else if (kp == "End") k = VK_END;
-        else if (kp == "Space") k = VK_SPACE; else if (kp == "Tab") k = VK_TAB;
+void ClipboardAssistant::unregisterGlobalHotkey() {
+    if (m_hotkeyManager) {
+        m_hotkeyManager->unregisterAll();
     }
-    if (k != 0) {
-        return RegisterHotKey((HWND)winId(), id, m, k);
-    }
-    return false;
 }
-void ClipboardAssistant::unregisterGlobalHotkey() { for (int i = HOTKEY_ID_CAPTURE; i < m_nextHotkeyId + 20; ++i) UnregisterHotKey((HWND)winId(), i); }
 bool isLikelyMarkdown(const QString& text) {
     // Simple heuristics to detect Markdown
     // Check for headers
@@ -1167,121 +869,4 @@ void ClipboardAssistant::handleModuleError(const QString& m) {
     ui->progressBar->setVisible(false); 
     closeProgressReporter();
     if (!m.isEmpty()) QMessageBox::critical(this, tr("Error"), m); 
-}
-
-// --- SnippetOverlay Implementation ---
-SnippetOverlay::SnippetOverlay(const QPixmap& fullCanvas, const QRect& screenGeo, const QRect& totalGeo, SelectionState* state, QWidget* parent)
-    : QDialog(parent), m_fullCanvas(fullCanvas), m_screenGeo(screenGeo), m_totalGeo(totalGeo), m_state(state)
-{
-    setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool);
-    setFocusPolicy(Qt::StrongFocus);
-    setCursor(Qt::CrossCursor);
-    setGeometry(screenGeo);
-
-    QShortcut* escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
-    escapeShortcut->setContext(Qt::ApplicationShortcut);
-    connect(escapeShortcut, &QShortcut::activated, this, [this]() {
-        m_state->isSelecting = false;
-        m_state->accepted = false;
-        reject();
-    });
-}
-
-QRect SnippetOverlay::selectedRect() const {
-    return m_state->selectionRect.normalized();
-}
-
-QPixmap SnippetOverlay::selectedPixmap() const {
-    QRect r = selectedRect();
-    if (r.isEmpty()) return QPixmap();
-    
-    // r 是全域邏輯座標，相對於 m_totalGeo.topLeft()
-    // 我們需要將其轉換為相對於 m_fullCanvas 左上角 (0,0) 的座標
-    r.translate(-m_totalGeo.topLeft());
-
-    qreal dpr = m_fullCanvas.devicePixelRatio();
-    QRect pixelRect(
-        qRound(r.x() * dpr),
-        qRound(r.y() * dpr),
-        qRound(r.width() * dpr),
-        qRound(r.height() * dpr)
-    );
-    
-    QPixmap result = m_fullCanvas.copy(pixelRect);
-    result.setDevicePixelRatio(dpr);
-    return result;
-}
-
-void SnippetOverlay::paintEvent(QPaintEvent* event) {
-    QPainter painter(this);
-    
-    // 繪製對應區域的 Pixmap
-    // m_fullCanvas 是全域的，我們需要繪製 m_screenGeo 對應的部分
-    // 注意：drawPixmap 的來源矩形（第 4-7 個參數）必須是像素座標
-    qreal dpr = m_fullCanvas.devicePixelRatio();
-    QRect sourceRect(
-        qRound((m_screenGeo.x() - m_totalGeo.x()) * dpr),
-        qRound((m_screenGeo.y() - m_totalGeo.y()) * dpr),
-        qRound(m_screenGeo.width() * dpr),
-        qRound(m_screenGeo.height() * dpr)
-    );
-    
-    painter.drawPixmap(rect(), m_fullCanvas, sourceRect);
-
-    QColor dimColor(0, 0, 0, 120);
-    QRect r = selectedRect(); // Global logical
-    
-    // 將全域的選擇框轉為本地座標
-    QRect localR = r.translated(-m_screenGeo.topLeft());
-
-    if (r.isEmpty()) {
-        painter.fillRect(rect(), dimColor);
-    } else {
-        // 繪製遮罩
-        painter.fillRect(0, 0, width(), localR.top(), dimColor);
-        painter.fillRect(0, localR.bottom() + 1, width(), height() - localR.bottom(), dimColor);
-        painter.fillRect(0, localR.top(), localR.left(), localR.height(), dimColor);
-        painter.fillRect(localR.right() + 1, localR.top(), width() - localR.right(), localR.height(), dimColor);
-        
-        painter.setPen(QPen(Qt::red, 2));
-        painter.drawRect(localR);
-        
-        QString sizeText = QString("%1 x %2").arg(r.width()).arg(r.height());
-        painter.setPen(Qt::white);
-        painter.drawText(localR.topLeft() - QPoint(0, 5), sizeText);
-    }
-}
-
-void SnippetOverlay::mousePressEvent(QMouseEvent* event) {
-    if (event->button() == Qt::LeftButton) {
-        m_state->startPoint = event->globalPosition().toPoint();
-        m_state->selectionRect = QRect(m_state->startPoint, QSize());
-        m_state->isSelecting = true;
-        for (auto o : m_state->overlays) o->update();
-    }
-}
-
-void SnippetOverlay::mouseMoveEvent(QMouseEvent* event) {
-    if (m_state->isSelecting) {
-        m_state->selectionRect = QRect(m_state->startPoint, event->globalPosition().toPoint());
-        for (auto o : m_state->overlays) o->update();
-    }
-}
-
-void SnippetOverlay::mouseReleaseEvent(QMouseEvent* event) {
-    if (event->button() == Qt::LeftButton && m_state->isSelecting) {
-        m_state->isSelecting = false;
-        m_state->accepted = !selectedRect().isEmpty();
-        accept(); 
-    }
-}
-
-void SnippetOverlay::keyPressEvent(QKeyEvent* event) {
-    if (event->key() == Qt::Key_Escape) {
-        m_state->isSelecting = false;
-        m_state->accepted = false;
-        reject();
-    } else {
-        QDialog::keyPressEvent(event);
-    }
 }

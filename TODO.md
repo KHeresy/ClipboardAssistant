@@ -69,9 +69,9 @@
 ## 第三階段：拆分主類別、安全性、介面擴充與工程化
 
 ### 拆分 `ClipboardAssistant`（God Object）
-- [ ] 拆出 `ModuleManager`：負責內建與 DLL 模組的 discovery、載入、查詢、診斷與卸載，讓 `ClipboardAssistant` 不再直接掌管外掛生命週期。
-- [ ] 拆出 `HotkeyManager` / `InputSimulator`：封裝 Win32 `RegisterHotKey`、`WM_HOTKEY` 與 `SendInput`。
-- [ ] 拆出 `ScreenCaptureService`：將 `SnippetOverlay` 與多螢幕截圖邏輯獨立成檔案。
+- [x] 拆出 `ModuleManager`：負責內建與 DLL 模組的 discovery、載入、查詢、診斷與卸載，讓 `ClipboardAssistant` 不再直接掌管外掛生命週期。
+- [x] 拆出 `HotkeyManager` / `InputSimulator`：封裝 Win32 `RegisterHotKey`、`WM_HOTKEY` 與 `SendInput`。
+- [x] 拆出 `ScreenCaptureService`：將 `SnippetOverlay` 與多螢幕截圖邏輯獨立成檔案。
 
 ### 安全性改善
 - [ ] **API Key 加密儲存**（`OpenAIAssistant`、`GemmiAssistant`）

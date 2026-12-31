@@ -103,9 +103,12 @@
     <ClCompile Include="ActionSetRepository.cpp" />
     <ClCompile Include="ActionSetSettings.cpp" />
     <ClCompile Include="ExternalAppAssistant.cpp" />
+    <ClCompile Include="HotkeyManager.cpp" />
+    <ClCompile Include="ModuleManager.cpp" />
     <ClCompile Include="ParameterFormWidget.cpp" />
     <ClCompile Include="PipelineExecutor.cpp" />
     <ClCompile Include="RegExAssistant.cpp" />
+    <ClCompile Include="ScreenCaptureService.cpp" />
     <ClCompile Include="Setting.cpp" />
     <ClCompile Include="TextInputAssistant.cpp" />
     <QtRcc Include="ClipboardAssistant.qrc" />
@@ -117,8 +120,10 @@
     <QtMoc Include="RegExAssistant.h" />
     <QtMoc Include="TextInputAssistant.h" />
     <QtMoc Include="ExternalAppAssistant.h" />
+    <QtMoc Include="ModuleManager.h" />
     <QtMoc Include="ParameterFormWidget.h" />
     <QtMoc Include="PipelineExecutor.h" />
+    <QtMoc Include="ScreenCaptureService.h" />
     <QtMoc Include="Setting.h" />
     <ClCompile Include="ClipboardAssistant.cpp" />
     <ClCompile Include="main.cpp" />
@@ -133,6 +138,7 @@
     <ClInclude Include="..\Common\Version.h" />
     <ClInclude Include="ActionSet.h" />
     <ClInclude Include="ActionSetRepository.h" />
+    <ClInclude Include="HotkeyManager.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>
