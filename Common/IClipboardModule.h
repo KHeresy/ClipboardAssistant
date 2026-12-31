@@ -9,7 +9,7 @@
 #include <QVariant>
 #include <QMap>
 
-inline constexpr int IClipboardModuleApiVersion = 1;
+inline constexpr int IClipboardModuleApiVersion = 2;
 
 enum class ParameterType {
     String,
@@ -35,6 +35,12 @@ struct ParameterDefinition {
     QVariant stepValue;
     int decimals = 4;
     bool advanced = false;
+    QStringList optionValues;
+};
+
+struct ModuleHostContext {
+    QString settingsOrganization;
+    QString settingsApplication;
 };
 
 // Represents a single configured action instance in a pipeline
@@ -50,10 +56,19 @@ struct ModuleActionTemplate {
     QVariantMap defaultParameters;
 };
 
+enum class ModuleOwnership {
+    HostOwned,
+    LoaderOwned
+};
+
 struct ModuleInfo {
     class IClipboardModule* module = nullptr;
-    bool isInternal = false;
+    ModuleOwnership ownership = ModuleOwnership::LoaderOwned;
+    QString moduleId;
+    QString displayName;
+    QString version;
     QString filePath;
+    QString sourceDescription;
     class QPluginLoader* loader = nullptr;
     QString loadError;
     bool loadFailed = false;
@@ -61,8 +76,8 @@ struct ModuleInfo {
     int reportedApiVersion = -1;
     QString loaderError;
 
-    bool hostOwnsModule() const { return isInternal; }
-    bool loaderOwnsModule() const { return !isInternal && loader != nullptr; }
+    bool hostOwnsModule() const { return ownership == ModuleOwnership::HostOwned; }
+    bool loaderOwnsModule() const { return ownership == ModuleOwnership::LoaderOwned && loader != nullptr; }
 };
 
 class IModuleCallback {
@@ -78,6 +93,7 @@ class IClipboardModule {
 public:
     virtual ~IClipboardModule() = default;
     virtual int apiVersion() const { return IClipboardModuleApiVersion; }
+    virtual void setHostContext(const ModuleHostContext& context) { Q_UNUSED(context); }
     
     virtual QString id() const = 0;
     virtual QString name() const = 0;

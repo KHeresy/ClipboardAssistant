@@ -100,8 +100,10 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="ActionSetRepository.cpp" />
     <ClCompile Include="ActionSetSettings.cpp" />
     <ClCompile Include="ExternalAppAssistant.cpp" />
+    <ClCompile Include="ParameterFormWidget.cpp" />
     <ClCompile Include="PipelineExecutor.cpp" />
     <ClCompile Include="RegExAssistant.cpp" />
     <ClCompile Include="Setting.cpp" />
@@ -115,6 +117,7 @@
     <QtMoc Include="RegExAssistant.h" />
     <QtMoc Include="TextInputAssistant.h" />
     <QtMoc Include="ExternalAppAssistant.h" />
+    <QtMoc Include="ParameterFormWidget.h" />
     <QtMoc Include="PipelineExecutor.h" />
     <QtMoc Include="Setting.h" />
     <ClCompile Include="ClipboardAssistant.cpp" />
@@ -128,6 +131,8 @@
   <ItemGroup>
     <ClInclude Include="..\Common\IClipboardModule.h" />
     <ClInclude Include="..\Common\Version.h" />
+    <ClInclude Include="ActionSet.h" />
+    <ClInclude Include="ActionSetRepository.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>

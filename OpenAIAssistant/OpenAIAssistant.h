@@ -23,7 +23,9 @@ public:
     QList<ParameterDefinition> globalParameterDefinitions() const override;
     QList<ModuleActionTemplate> actionTemplates() const override;
 
-    DataTypes supportedInputs() const override { return Text | Image | File; }
+    void setHostContext(const ModuleHostContext& context) override { m_hostContext = context; }
+
+    DataTypes supportedInputs() const override { return Text | Image; }
     DataTypes supportedOutputs() const override { return Text; }
     bool supportsStreaming() const override { return true; }
     void abort() override;
@@ -34,6 +36,7 @@ public:
     void showConfiguration(QWidget* parent) override;
 
 private:
+    ModuleHostContext m_hostContext;
     QNetworkAccessManager* m_networkManager = nullptr;
     QNetworkReply* m_currentReply = nullptr;
 };

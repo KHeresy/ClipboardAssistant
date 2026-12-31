@@ -52,9 +52,10 @@ QUrl buildRequestUrl(QString urlStr, QString suffix, const QString& apiType, boo
 }
 }
 
-OpenAISettings::OpenAISettings(QWidget *parent)
+OpenAISettings::OpenAISettings(const ModuleHostContext& hostContext, QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::OpenAISettingsClass)
+    , m_hostContext(hostContext)
 {
     ui->setupUi(this);
 
@@ -92,36 +93,28 @@ OpenAISettings::~OpenAISettings()
 void OpenAISettings::loadAccounts()
 {
     m_loading = true;
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.beginGroup("OpenAI/Accounts");
-    QStringList ids = s.childGroups();
-    for (const QString& id : ids) {
-        s.beginGroup(id);
-        OpenAIAccount acc;
-        acc.id = id;
-        acc.displayName = s.value("Name").toString().trimmed();
-        acc.apiKey = s.value("Key").toString().trimmed();
-        acc.model = s.value("Model").toString().trimmed();
-        acc.systemPrompt = s.value("SystemPrompt").toString().trimmed();
-        acc.baseUrl = s.value("Url").toString().trimmed();
-        acc.customSuffix = s.value("Suffix").toString().trimmed();
-        acc.apiType = normalizeApiType(s.value("ApiType", "Chat").toString());
-        acc.authMode = normalizeAuthMode(s.value("AuthMode", "Bearer").toString());
-        acc.isAzure = s.value("IsAzure").toBool();
-        m_accounts.insert(id, acc);
-        
-        QListWidgetItem* item = new QListWidgetItem(acc.displayName, ui->listAccounts);
-        item->setData(Qt::UserRole, id);
-        s.endGroup();
+    const AiAccountDefaults defaults{
+        "gpt-3.5-turbo",
+        "https://api.openai.com/v1",
+        "",
+        "You are a helpful assistant.",
+        "Chat",
+        "Bearer"
+    };
+    m_accounts = AiAccountStore::loadAccounts(m_hostContext, "OpenAI/Accounts", defaults);
+    for (auto it = m_accounts.begin(); it != m_accounts.end(); ++it) {
+        it.value().apiType = normalizeApiType(it.value().apiType);
+        it.value().authMode = normalizeAuthMode(it.value().authMode);
+        QListWidgetItem* item = new QListWidgetItem(it.value().displayName, ui->listAccounts);
+        item->setData(Qt::UserRole, it.key());
     }
-    s.endGroup();
     m_loading = false;
 }
 
 void OpenAISettings::onAddAccount()
 {
     QString id = QUuid::createUuid().toString(QUuid::Id128);
-    OpenAIAccount acc;
+    AiAccountConfig acc;
     acc.id = id;
     acc.displayName = QCoreApplication::translate("OpenAISettings", "New Account");
     acc.isAzure = false;
@@ -167,7 +160,7 @@ void OpenAISettings::onAccountSelected()
     m_currentAccountId = item->data(Qt::UserRole).toString();
     ui->groupDetails->setEnabled(true);
 
-    OpenAIAccount acc = m_accounts[m_currentAccountId];
+    const AiAccountConfig& acc = m_accounts[m_currentAccountId];
     ui->editName->setText(acc.displayName);
     ui->editKey->setText(acc.apiKey);
     ui->editModel->setText(acc.model);
@@ -288,7 +281,7 @@ void OpenAISettings::saveCurrentToMap()
 {
     if (m_currentAccountId.isEmpty() || !m_accounts.contains(m_currentAccountId)) return;
 
-    OpenAIAccount& acc = m_accounts[m_currentAccountId];
+    AiAccountConfig& acc = m_accounts[m_currentAccountId];
     acc.displayName = ui->editName->text().trimmed();
     acc.apiKey = ui->editKey->text().trimmed();
     acc.model = ui->editModel->text().trimmed();
@@ -303,23 +296,6 @@ void OpenAISettings::saveCurrentToMap()
 void OpenAISettings::accept()
 {
     saveCurrentToMap();
-
-    QSettings s("Heresy", "ClipboardAssistant");
-    s.remove("OpenAI/Accounts"); // Clear and rewrite
-    s.beginGroup("OpenAI/Accounts");
-    for (auto it = m_accounts.begin(); it != m_accounts.end(); ++it) {
-        s.beginGroup(it.key());
-        s.setValue("Name", it.value().displayName);
-        s.setValue("Key", it.value().apiKey);
-        s.setValue("Model", it.value().model);
-        s.setValue("SystemPrompt", it.value().systemPrompt);
-        s.setValue("Url", it.value().baseUrl);
-        s.setValue("Suffix", it.value().customSuffix);
-        s.setValue("ApiType", it.value().apiType);
-        s.setValue("AuthMode", it.value().authMode);
-        s.setValue("IsAzure", it.value().isAzure);
-        s.endGroup();
-    }
-    s.endGroup();
+    AiAccountStore::saveAccounts(m_hostContext, "OpenAI/Accounts", m_accounts, true);
     QDialog::accept();
 }

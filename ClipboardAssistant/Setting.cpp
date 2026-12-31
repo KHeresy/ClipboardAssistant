@@ -1,16 +1,10 @@
 #include "Setting.h"
+#include "ParameterFormWidget.h"
 #include <QSettings>
 #include <QLabel>
 #include <QVBoxLayout>
 #include <QPushButton>
-#include <QLineEdit>
-#include <QTextEdit>
 #include <QCheckBox>
-#include <QComboBox>
-#include <QSpinBox>
-#include <QDoubleSpinBox>
-#include <QFormLayout>
-#include <QToolButton>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -49,48 +43,7 @@ Setting::Setting(const QList<ModuleInfo>& modules, QWidget *parent)
     ui->labelAbout->setText(ui->labelAbout->text().arg(QCoreApplication::applicationVersion()));
     m_moduleInfos = modules;
 
-    // Load Hotkey
-    QSettings settings("Heresy", "ClipboardAssistant");
-    QString hotkeyStr = settings.value("GlobalHotkey", "Ctrl+Alt+V").toString();
-    ui->keySequenceEdit->setKeySequence(QKeySequence(hotkeyStr));
-    ui->checkBoxEnableHotkey->setChecked(settings.value("EnableGlobalHotkey", true).toBool());
-    
-    QString captureHotkeyStr = settings.value("CaptureHotkey", "Ctrl+Alt+S").toString();
-    ui->keySequenceEditCapture->setKeySequence(QKeySequence(captureHotkeyStr));
-    ui->checkBoxEnableCaptureHotkey->setChecked(settings.value("EnableCaptureHotkey", true).toBool());
-
-    ui->checkBoxAutoCopy->setChecked(settings.value("AutoCopy", false).toBool());
-    ui->checkBoxCloseOnEsc->setChecked(settings.value("CloseOnEsc", false).toBool());
-    ui->checkBoxStartMinimized->setChecked(settings.value("StartMinimized", false).toBool());
-    ui->checkBoxShowAfterCapture->setChecked(settings.value("ShowAfterCapture", false).toBool());
-
-    // UI Logic: Enable/Disable dependent options
-    connect(ui->checkBoxEnableHotkey, &QCheckBox::toggled, ui->checkBoxAutoCopy, &QWidget::setEnabled);
-    connect(ui->checkBoxEnableHotkey, &QCheckBox::toggled, ui->keySequenceEdit, &QWidget::setEnabled);
-    ui->checkBoxAutoCopy->setEnabled(ui->checkBoxEnableHotkey->isChecked());
-
-    connect(ui->checkBoxEnableCaptureHotkey, &QCheckBox::toggled, ui->checkBoxShowAfterCapture, &QWidget::setEnabled);
-    connect(ui->checkBoxEnableCaptureHotkey, &QCheckBox::toggled, ui->keySequenceEditCapture, &QWidget::setEnabled);
-    ui->checkBoxShowAfterCapture->setEnabled(ui->checkBoxEnableCaptureHotkey->isChecked());
-
-    // Language selection
-    ui->comboBoxLanguage->addItem(tr("System Default"), "");
-    ui->comboBoxLanguage->addItem(tr("English"), "en");
-    QDir transDir(QApplication::applicationDirPath() + "/translations");
-    for (const QString& f : transDir.entryList({"ClipboardAssistant_*.qm"}, QDir::Files)) {
-        QString langCode = f.mid(QString("ClipboardAssistant_").length());
-        langCode.chop(3); // remove .qm
-        if (langCode == "en") continue; // Avoid duplicate English
-        QLocale loc(langCode);
-        ui->comboBoxLanguage->addItem(loc.nativeLanguageName(), langCode);
-    }
-    QString currentLang = settings.value("Language", "").toString();
-    int langIdx = ui->comboBoxLanguage->findData(currentLang);
-    if (langIdx >= 0) ui->comboBoxLanguage->setCurrentIndex(langIdx);
-
-    // Auto-start check
-    QSettings bootSettings("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
-    ui->checkBoxAutoStart->setChecked(bootSettings.contains("ClipboardAssistant"));
+    loadGeneralSettings();
 
     // Setup Modules
     ui->listPlugins->clear();
@@ -102,20 +55,25 @@ Setting::Setting(const QList<ModuleInfo>& modules, QWidget *parent)
         }
 
         IClipboardModule* module = info.module;
+        const QString modId = !info.moduleId.isEmpty() ? info.moduleId : module->id();
+        const QString modName = !info.displayName.isEmpty() ? info.displayName : module->name();
+        const QString modVer = !info.version.isEmpty() ? info.version : module->version();
         m_modules.append(module);
-        QListWidgetItem* item = new QListWidgetItem(module->name(), ui->listPlugins);
-        item->setToolTip(tr("ID: %1").arg(module->id()));
+        QListWidgetItem* item = new QListWidgetItem(modName, ui->listPlugins);
+        item->setToolTip(tr("ID: %1").arg(modId));
         
         QWidget* page = new QWidget();
         QVBoxLayout* layout = new QVBoxLayout(page);
         
         // Header: Name, ID and Version
-        QLabel* title = new QLabel(QString("<b>%1</b> (<i>%2</i>) v%3").arg(module->name(), module->id(), module->version()));
+        QLabel* title = new QLabel(QString("<b>%1</b> (<i>%2</i>) v%3").arg(modName, modId, modVer));
         layout->addWidget(title);
 
         // Source Info
-        QString sourceText = info.isInternal ? tr("<i>Built-in Module</i>") : tr("<i>External Module: %1</i>").arg(info.filePath);
-        sourceText += QString("<br />ID: %1").arg(module->id());
+        QString sourceText = !info.sourceDescription.isEmpty()
+            ? info.sourceDescription
+            : (info.hostOwnsModule() ? tr("<i>Built-in Module</i>") : tr("<i>External Module: %1</i>").arg(info.filePath));
+        sourceText += QString("<br />ID: %1").arg(modId);
         QLabel* sourceLabel = new QLabel(sourceText);
         sourceLabel->setStyleSheet("color: gray;");
         layout->addWidget(sourceLabel);
@@ -142,88 +100,23 @@ Setting::Setting(const QList<ModuleInfo>& modules, QWidget *parent)
         layout->addSpacing(10);
 
         // Global Parameters
-        QList<ParameterDefinition> gDefs = module->globalParameterDefinitions();
+        const QList<ParameterDefinition> gDefs = module->globalParameterDefinitions();
         if (!gDefs.isEmpty()) {
-            m_paramDefs[module] = gDefs;
             QLabel* gTitle = new QLabel(tr("<b>Module Configuration:</b>"));
             layout->addWidget(gTitle);
 
-            QFormLayout* form = new QFormLayout();
-            QFormLayout* advancedForm = new QFormLayout();
-            bool hasAdvanced = false;
-            QMap<QString, QWidget*> widgets;
-            
             QSettings ps("Heresy", "ClipboardAssistant");
-            ps.beginGroup("Modules/" + module->id() + "/Global");
-
+            ps.beginGroup("Modules/" + modId + "/Global");
+            QVariantMap currentValues;
             for (const auto& def : gDefs) {
-                QWidget* widget = nullptr;
-                QVariant val = ps.value(def.id, def.defaultValue);
-
-                switch (def.type) {
-                case ParameterType::String: {
-                    QLineEdit* e = new QLineEdit(page); e->setText(val.toString()); widget = e; break;
-                }
-                case ParameterType::Password: {
-                    QLineEdit* e = new QLineEdit(page); e->setEchoMode(QLineEdit::Password); e->setText(val.toString()); widget = e; break;
-                }
-                case ParameterType::Text: {
-                    QTextEdit* e = new QTextEdit(page); e->setPlainText(val.toString()); e->setMaximumHeight(80); widget = e; break;
-                }
-                case ParameterType::Bool: {
-                    QCheckBox* c = new QCheckBox(page); c->setChecked(val.toBool()); widget = c; break;
-                }
-                case ParameterType::Choice: {
-                    QComboBox* c = new QComboBox(page); c->addItems(def.options); c->setCurrentText(val.toString()); widget = c; break;
-                }
-                case ParameterType::Number: {
-                    QSpinBox* s = new QSpinBox(page);
-                    s->setRange(def.minimumValue.isValid() ? def.minimumValue.toInt() : -999999, def.maximumValue.isValid() ? def.maximumValue.toInt() : 999999);
-                    s->setSingleStep(def.stepValue.isValid() ? qMax(1, def.stepValue.toInt()) : 1);
-                    s->setValue(val.toInt());
-                    widget = s;
-                    break;
-                }
-                case ParameterType::Decimal: {
-                    QDoubleSpinBox* s = new QDoubleSpinBox(page);
-                    s->setRange(def.minimumValue.isValid() ? def.minimumValue.toDouble() : -999999.0, def.maximumValue.isValid() ? def.maximumValue.toDouble() : 999999.0);
-                    s->setDecimals(def.decimals);
-                    s->setSingleStep(def.stepValue.isValid() ? def.stepValue.toDouble() : 0.1);
-                    s->setValue(val.toDouble());
-                    widget = s;
-                    break;
-                }
-                }
-
-                if (widget) {
-                    widget->setToolTip(def.description);
-                    if (def.advanced) {
-                        advancedForm->addRow(tr("%1:").arg(def.name), widget);
-                        hasAdvanced = true;
-                    } else {
-                        form->addRow(tr("%1:").arg(def.name), widget);
-                    }
-                    widgets.insert(def.id, widget);
-                }
+                currentValues.insert(def.id, ps.value(def.id, def.defaultValue));
             }
             ps.endGroup();
-            layout->addLayout(form);
-            if (hasAdvanced) {
-                QToolButton* toggle = new QToolButton(page);
-                toggle->setText(tr("Advanced Settings"));
-                toggle->setCheckable(true);
-                toggle->setChecked(false);
-                toggle->setToolButtonStyle(Qt::ToolButtonTextOnly);
-                QWidget* advancedWidget = new QWidget(page);
-                advancedWidget->setVisible(false);
-                QVBoxLayout* advancedLayout = new QVBoxLayout(advancedWidget);
-                advancedLayout->setContentsMargins(0, 0, 0, 0);
-                advancedLayout->addLayout(advancedForm);
-                connect(toggle, &QToolButton::toggled, advancedWidget, &QWidget::setVisible);
-                layout->addWidget(toggle);
-                layout->addWidget(advancedWidget);
-            }
-            m_paramWidgets[module] = widgets;
+
+            auto* paramForm = new ParameterFormWidget(page);
+            paramForm->setParameters(gDefs, currentValues);
+            layout->addWidget(paramForm);
+            m_paramForms.insert(modId, paramForm);
         }
 
         if (module->hasConfiguration()) {
@@ -327,23 +220,66 @@ void Setting::slotFailedModules()
         failedModules.join("\n\n"));
 }
 
-void Setting::accept()
+void Setting::loadGeneralSettings()
 {
     QSettings settings("Heresy", "ClipboardAssistant");
-    
-    QString oldLang = settings.value("Language", "").toString();
-    QString newLang = ui->comboBoxLanguage->currentData().toString();
+    const QString hotkeyStr = settings.value("GlobalHotkey", "Ctrl+Alt+V").toString();
+    ui->keySequenceEdit->setKeySequence(QKeySequence(hotkeyStr));
+    ui->checkBoxEnableHotkey->setChecked(settings.value("EnableGlobalHotkey", true).toBool());
 
+    const QString captureHotkeyStr = settings.value("CaptureHotkey", "Ctrl+Alt+S").toString();
+    ui->keySequenceEditCapture->setKeySequence(QKeySequence(captureHotkeyStr));
+    ui->checkBoxEnableCaptureHotkey->setChecked(settings.value("EnableCaptureHotkey", true).toBool());
+
+    ui->checkBoxAutoCopy->setChecked(settings.value("AutoCopy", false).toBool());
+    ui->checkBoxCloseOnEsc->setChecked(settings.value("CloseOnEsc", false).toBool());
+    ui->checkBoxStartMinimized->setChecked(settings.value("StartMinimized", false).toBool());
+    ui->checkBoxShowAfterCapture->setChecked(settings.value("ShowAfterCapture", false).toBool());
+
+    // UI Logic: Enable/Disable dependent options
+    connect(ui->checkBoxEnableHotkey, &QCheckBox::toggled, ui->checkBoxAutoCopy, &QWidget::setEnabled);
+    connect(ui->checkBoxEnableHotkey, &QCheckBox::toggled, ui->keySequenceEdit, &QWidget::setEnabled);
+    ui->checkBoxAutoCopy->setEnabled(ui->checkBoxEnableHotkey->isChecked());
+    ui->keySequenceEdit->setEnabled(ui->checkBoxEnableHotkey->isChecked());
+
+    connect(ui->checkBoxEnableCaptureHotkey, &QCheckBox::toggled, ui->checkBoxShowAfterCapture, &QWidget::setEnabled);
+    connect(ui->checkBoxEnableCaptureHotkey, &QCheckBox::toggled, ui->keySequenceEditCapture, &QWidget::setEnabled);
+    ui->checkBoxShowAfterCapture->setEnabled(ui->checkBoxEnableCaptureHotkey->isChecked());
+    ui->keySequenceEditCapture->setEnabled(ui->checkBoxEnableCaptureHotkey->isChecked());
+
+    // Language selection
+    ui->comboBoxLanguage->addItem(tr("System Default"), "");
+    ui->comboBoxLanguage->addItem(tr("English"), "en");
+    QDir transDir(QApplication::applicationDirPath() + "/translations");
+    for (const QString& f : transDir.entryList({"ClipboardAssistant_*.qm"}, QDir::Files)) {
+        QString langCode = f.mid(QString("ClipboardAssistant_").length());
+        langCode.chop(3); // remove .qm
+        if (langCode == "en") continue; // Avoid duplicate English
+        QLocale loc(langCode);
+        ui->comboBoxLanguage->addItem(loc.nativeLanguageName(), langCode);
+    }
+    const QString currentLang = settings.value("Language", "").toString();
+    const int langIdx = ui->comboBoxLanguage->findData(currentLang);
+    if (langIdx >= 0) ui->comboBoxLanguage->setCurrentIndex(langIdx);
+
+    // Auto-start check
+    QSettings bootSettings("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
+    ui->checkBoxAutoStart->setChecked(bootSettings.contains("ClipboardAssistant"));
+}
+
+void Setting::saveGeneralSettings()
+{
+    QSettings settings("Heresy", "ClipboardAssistant");
     settings.setValue("GlobalHotkey", ui->keySequenceEdit->keySequence().toString());
     settings.setValue("EnableGlobalHotkey", ui->checkBoxEnableHotkey->isChecked());
     settings.setValue("CaptureHotkey", ui->keySequenceEditCapture->keySequence().toString());
     settings.setValue("EnableCaptureHotkey", ui->checkBoxEnableCaptureHotkey->isChecked());
-    
+
     settings.setValue("AutoCopy", ui->checkBoxAutoCopy->isChecked());
     settings.setValue("CloseOnEsc", ui->checkBoxCloseOnEsc->isChecked());
     settings.setValue("StartMinimized", ui->checkBoxStartMinimized->isChecked());
     settings.setValue("ShowAfterCapture", ui->checkBoxShowAfterCapture->isChecked());
-    settings.setValue("Language", newLang);
+    settings.setValue("Language", ui->comboBoxLanguage->currentData().toString());
 
     // Save Auto-start
     QSettings bootSettings("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
@@ -353,36 +289,25 @@ void Setting::accept()
     } else {
         bootSettings.remove("ClipboardAssistant");
     }
+}
+
+void Setting::accept()
+{
+    QSettings settings("Heresy", "ClipboardAssistant");
+    const QString oldLang = settings.value("Language", "").toString();
+    const QString newLang = ui->comboBoxLanguage->currentData().toString();
+
+    saveGeneralSettings();
 
     // Save Module Global Parameters
-    for (IClipboardModule* module : m_modules) {
-        if (!m_paramWidgets.contains(module)) continue;
-        
-        settings.beginGroup("Modules/" + module->id() + "/Global");
-        const auto& widgets = m_paramWidgets[module];
-        const auto& defs = m_paramDefs[module];
+    for (auto it = m_paramForms.cbegin(); it != m_paramForms.cend(); ++it) {
+        ParameterFormWidget* form = it.value();
+        if (!form) continue;
 
-        for (const auto& def : defs) {
-            QWidget* widget = widgets.value(def.id);
-            if (!widget) continue;
-
-            QVariant val;
-            switch (def.type) {
-            case ParameterType::String:
-            case ParameterType::Password:
-                val = qobject_cast<QLineEdit*>(widget)->text(); break;
-            case ParameterType::Text:
-                val = qobject_cast<QTextEdit*>(widget)->toPlainText(); break;
-            case ParameterType::Bool:
-                val = qobject_cast<QCheckBox*>(widget)->isChecked(); break;
-            case ParameterType::Choice:
-                val = qobject_cast<QComboBox*>(widget)->currentText(); break;
-            case ParameterType::Number:
-                val = qobject_cast<QSpinBox*>(widget)->value(); break;
-            case ParameterType::Decimal:
-                val = qobject_cast<QDoubleSpinBox*>(widget)->value(); break;
-            }
-            settings.setValue(def.id, val);
+        settings.beginGroup("Modules/" + it.key() + "/Global");
+        const QVariantMap values = form->values();
+        for (auto vit = values.cbegin(); vit != values.cend(); ++vit) {
+            settings.setValue(vit.key(), vit.value());
         }
         settings.endGroup();
     }

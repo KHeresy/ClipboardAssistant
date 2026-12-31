@@ -4,132 +4,132 @@
 <context>
     <name>GemmiAssistant</name>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="46"/>
+        <location filename="../GemmiAssistant.cpp" line="47"/>
         <source>Gemmi Assistant</source>
         <translation>Gemmi 助手</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="62"/>
+        <location filename="../GemmiAssistant.cpp" line="61"/>
         <source>Default (Not Configured)</source>
         <translation>預設 (尚未設定)</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="65"/>
+        <location filename="../GemmiAssistant.cpp" line="62"/>
         <source>Account</source>
         <translation>帳戶</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="65"/>
+        <location filename="../GemmiAssistant.cpp" line="63"/>
         <source>Select which Gemmi account to use</source>
         <translation>選擇要使用的 Gemmi 帳戶</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="66"/>
+        <location filename="../GemmiAssistant.cpp" line="64"/>
         <source>System Prompt</source>
         <translation>系統提示詞 (System Prompt)</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="66"/>
+        <location filename="../GemmiAssistant.cpp" line="64"/>
         <source>The prompt to send to the AI</source>
         <translation>傳送給 AI 的提示詞</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="67"/>
+        <location filename="../GemmiAssistant.cpp" line="65"/>
         <source>Prompt Mode</source>
         <translation>提示詞模式</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="67"/>
+        <location filename="../GemmiAssistant.cpp" line="65"/>
         <source>Choose whether to override or append to account default prompt</source>
         <translation>選擇要覆蓋還是附加到帳戶的預設提示詞</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="68"/>
+        <location filename="../GemmiAssistant.cpp" line="66"/>
         <source>Max Tokens</source>
         <translation>最大 Token 數</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="68"/>
+        <location filename="../GemmiAssistant.cpp" line="66"/>
         <source>Maximum tokens to generate (0 for model default)</source>
         <translation>產生的最大 Token 數 (0 代表使用模型預設值)</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="69"/>
+        <location filename="../GemmiAssistant.cpp" line="67"/>
         <source>Override Model</source>
         <translation>覆蓋模型設定</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="69"/>
+        <location filename="../GemmiAssistant.cpp" line="67"/>
         <source>Leave empty to use account default model</source>
         <translation>留空以使用帳戶預設模型</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="70"/>
+        <location filename="../GemmiAssistant.cpp" line="68"/>
         <source>Temperature</source>
         <translation>溫度 (Temperature)</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="70"/>
+        <location filename="../GemmiAssistant.cpp" line="68"/>
         <source>What sampling temperature to use</source>
         <translation>要使用的採樣溫度</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="71"/>
+        <location filename="../GemmiAssistant.cpp" line="69"/>
         <source>Top P</source>
         <translation>Top P</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="71"/>
+        <location filename="../GemmiAssistant.cpp" line="69"/>
         <source>Nucleus sampling probability</source>
         <translation>核採樣概率</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="72"/>
+        <location filename="../GemmiAssistant.cpp" line="70"/>
         <source>Raw JSON Params</source>
         <translation>原始 JSON 參數</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="72"/>
+        <location filename="../GemmiAssistant.cpp" line="70"/>
         <source>Optional raw JSON parameters to merge into the request body</source>
         <translation>可選的原始 JSON 參數，將合併到請求主體中</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="83"/>
+        <location filename="../GemmiAssistant.cpp" line="81"/>
         <source>Summarize</source>
         <translation>摘要重點</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="132"/>
+        <location filename="../GemmiAssistant.cpp" line="117"/>
         <source>Account not found or not configured. Please check Module Settings.</source>
         <translation>找不到帳戶或尚未設定，請檢查模組設定。</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="140"/>
+        <location filename="../GemmiAssistant.cpp" line="118"/>
         <source>Select Gemmi Account</source>
         <translation>選擇 Gemmi 帳戶</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="141"/>
+        <location filename="../GemmiAssistant.cpp" line="119"/>
         <source>Account &apos;%1&apos; not found. Please select an account:</source>
         <translation>找不到帳戶 &apos;%1&apos;。請選擇一個帳戶：</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="144"/>
+        <location filename="../GemmiAssistant.cpp" line="120"/>
         <source>No account selected.</source>
         <translation>未選擇帳戶。</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="173"/>
+        <location filename="../GemmiAssistant.cpp" line="141"/>
         <source>API Key is empty for the selected account.</source>
         <translation>所選帳戶的 API Key 為空。</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="177"/>
+        <location filename="../GemmiAssistant.cpp" line="145"/>
         <source>Model is empty for the selected account.</source>
         <translation>所選帳戶的模型為空。</translation>
     </message>
     <message>
-        <location filename="../GemmiAssistant.cpp" line="207"/>
+        <location filename="../GemmiAssistant.cpp" line="173"/>
         <source>No content to process</source>
         <translation>沒有可處理的內容</translation>
     </message>
@@ -137,45 +137,45 @@
 <context>
     <name>GemmiSettings</name>
     <message>
-        <location filename="../GemmiSettings.cpp" line="100"/>
+        <location filename="../GemmiSettings.cpp" line="94"/>
         <source>New Account</source>
         <translation>新帳戶</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="159"/>
+        <location filename="../GemmiSettings.cpp" line="153"/>
         <source>Gemini Native URL: </source>
         <translation>Gemini 原生 URL： </translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="161"/>
+        <location filename="../GemmiSettings.cpp" line="155"/>
         <source>Default suffix will be: /models/{model}:generateContent</source>
         <translation>預設後綴將為：/models/{model}:generateContent</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="176"/>
-        <location filename="../GemmiSettings.cpp" line="209"/>
-        <location filename="../GemmiSettings.cpp" line="212"/>
-        <location filename="../GemmiSettings.cpp" line="217"/>
+        <location filename="../GemmiSettings.cpp" line="170"/>
+        <location filename="../GemmiSettings.cpp" line="203"/>
+        <location filename="../GemmiSettings.cpp" line="206"/>
+        <location filename="../GemmiSettings.cpp" line="211"/>
         <source>Test Connection</source>
         <translation>測試連線</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="176"/>
+        <location filename="../GemmiSettings.cpp" line="170"/>
         <source>API Key, Model and URL are required.</source>
         <translation>API Key、模型與 URL 為必填。</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="181"/>
+        <location filename="../GemmiSettings.cpp" line="175"/>
         <source>Testing...</source>
         <translation>測試中...</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="212"/>
+        <location filename="../GemmiSettings.cpp" line="206"/>
         <source>Connection successful!</source>
         <translation>連線成功！</translation>
     </message>
     <message>
-        <location filename="../GemmiSettings.cpp" line="217"/>
+        <location filename="../GemmiSettings.cpp" line="211"/>
         <source>Connection failed: %1</source>
         <translation>連線失敗：%1</translation>
     </message>

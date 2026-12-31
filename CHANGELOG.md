@@ -9,12 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-30
+
+### Changed
+- Decoupled `PipelineExecutor` from main window UI via Qt signals, clarified mixed MIME data handoff rules, and centralized progress/cancel/completion handling.
+- Extracted pure `ActionSet` data model and `ActionSetRepository` for unified `QSettings` and JSON serialization/validation.
+- Enhanced `ModuleInfo` with cached metadata (`moduleId`, `displayName`, `version`, `sourceDescription`) and explicit `ModuleOwnership`.
+- Extracted shared `ParameterFormWidget` (including `File` and `Directory` support in `Setting`), separated `Setting` general settings persistence, and added pre-save step compatibility validation in `ActionSetSettings`.
+- Bumped `IClipboardModuleApiVersion` to `2` and added `ModuleHostContext` injection (`setHostContext()`) so plugins no longer hardcode host `QSettings` identifiers.
+- Added shared `Common/AiAccountStore.h` for `OpenAIAssistant` and `GemmiAssistant`, stored stable Account IDs via `ParameterDefinition::optionValues` (with backward-compatible display-name lookup), and aligned `supportedInputs()` with image/image-file support (`Text | Image`).
+
+### Security
+- Hardened `ExternalAppAssistant` against command injection by parsing arguments via `QProcess::splitCommand()` before substituting `{text}`, launching with `QProcess::start(exe, args)`, and adding an optional `PassInputViaStdin` parameter.
+- Isolated each `ScriptAssistant` execution in a fresh `QJSEngine` on a worker thread with configurable `TimeoutMs` interruption via `QJSEngine::setInterrupted(true)` and `abort()` support.
+
 ## [0.3.1] - 2026-12-30
+
+### Added
+- Added GitHub Actions workflow for Windows x64 build, tag version validation, packaging, GitHub Release creation, and Scoop manifest updates (`KHeresy/HeresyApps`).
 
 ### Changed
 - Centralized version management in `Common/Version.h` for the main application, built-in modules, and bundled official plugins (`IClipboardModule::version()` remains available for future standalone or third-party plugins).
 - Set `QCoreApplication::applicationVersion` in `main.cpp` and linked `ClipboardAssistant.rc` to `Common/Version.h`.
 - Bumped version to `0.3.1`.
+- Added missing `GemmiAssistant` build dependency to `ClipboardAssistant.slnx`.
+- Normalized Scoop-installed auto-start executable paths to use the `current` junction when available.
 
 ### Fixed
 - Fixed streaming output accumulation in `PipelineExecutor::onTextData()` so multi-step pipelines receive chunks emitted with `isFinal == false`.
